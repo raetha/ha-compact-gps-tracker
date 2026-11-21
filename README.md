@@ -1,9 +1,24 @@
-# Compact GPS Tracker for Home Assistant
+# Freematics for Home Assistant
 
-A Home Assistant integration for GPS trackers that post compact batches of positions and trip events to a Home Assistant webhook, such as Freematics ONE+ dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics). The integration turns them into a device tracker and sensors. No Traccar server needed, and far less cellular data than ESPHome's native API.
+A Home Assistant integration for Freematics ONE+ GPS dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics). Each dongle posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
+
+- a device tracker, with an accuracy estimated from the satellite fix;
+- speed, heading, altitude and battery voltage sensors, and satellites, HDOP and last report as diagnostics;
+- a moving sensor, on from a trip's start to its stop;
+- a trip event entity (trip started, trip stopped) to automate on.
+
+No Traccar server is needed, and it uses little cellular data: a record is about 11 bytes, sent in batches every 2 minutes and at once when a trip starts or stops. Home Assistant can't store back-dated positions, so records sent late (after a coverage gap) update the device to the newest one without a track history; for drive history and replay, run Traccar as well (the dongle can report to both).
 
 Not released yet: it's being built and tested.
 
+## Setup
+
+1. Install the integration (below) and restart Home Assistant.
+2. Settings → Devices & services → Add integration → Freematics, and name the dongle after its car. Home Assistant makes a webhook for it and shows its address: Home Assistant Cloud's when you subscribe, otherwise your Home Assistant's external HTTPS address (Settings → System → Network). The dongle reaches it from the internet, so nothing else at home needs opening. Reconfigure shows the address again.
+3. In ESPHome Device Builder, add the address to Secrets as `ha_webhook_url`, and install the dongle with [`examples/car-ha-integration.yaml`](https://github.com/raetha/esphome-freematics/blob/dev/examples/car-ha-integration.yaml) (or add `packages/uplink-ha-webhook.yaml` to the Traccar example to report to both).
+
+The address is the dongle's only key: keep it private.
+
 ## Test builds
 
-Add this repository to Home Assistant's Marketplace (HACS on Home Assistant 2026.10 and older) as a custom repository of type Integration, turn on pre-releases for Compact GPS Tracker (its ⋮ menu, or its **Pre-release** switch), and install the newest test build.
+Add this repository to Home Assistant's Marketplace (HACS on Home Assistant 2026.10 and older) as a custom repository of type Integration, turn on pre-releases for Freematics (its ⋮ menu, or its **Pre-release** switch), and install the newest test build.

@@ -1,6 +1,6 @@
 {
-  "name": "Compact GPS Tracker",
-  "filename": "compact_gps_tracker.zip",
+  "name": "Freematics",
+  "filename": "freematics.zip",
   "homeassistant": "2026.10.0",
   "render_readme": true,
   "zip_release": true
