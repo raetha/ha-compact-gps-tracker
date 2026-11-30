@@ -148,14 +148,16 @@ rules:
       flow shows; the form has a data_description too.
 
   entity-unavailable:
-    status: exempt
+    status: done
     comment: >
-      Nothing is polled, so there's no failed update to report. A dongle is
-      quiet whenever the car is parked and the dongle asleep, and its last
-      values stay true then (a parked car is where it was), so the entities
-      keep them; whether the dongle is still reporting has its own entities,
-      Live tracking and Next report due (overdue once it passes with no newer
-      Last report).
+      Nothing is polled, and a dongle is quiet whenever the car is parked and
+      it sleeps, yet reports with each standby heartbeat (every 6 hours by
+      default) even then. So its entities
+      keep their values while it's quiet (a parked car is where it was) and go
+      unavailable only a day past its Next report due, when they're a day
+      stale (UNAVAILABLE_AFTER, device.available). Last report, Next report
+      due and Live tracking stay available: they're about the reporting
+      itself.
 
   integration-owner:
     status: done
@@ -163,10 +165,11 @@ rules:
       codeowners in manifest.json: @raetha.
 
   log-when-unavailable:
-    status: exempt
+    status: done
     comment: >
-      No entity goes unavailable (see entity-unavailable). A batch that can't
-      be read is logged as a warning each time.
+      Logged once at info when the dongle's entities go unavailable (and once
+      more if Home Assistant starts while they are), and once when it reports
+      again.
 
   parallel-updates:
     status: done

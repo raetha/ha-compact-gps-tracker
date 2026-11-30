@@ -23,6 +23,6 @@ Part of every full review (`docs/audits.md`). The automated checks don't judge w
 
 ## Rules where the reasoning isn't obvious
 
-- **entity-unavailable**, **log-when-unavailable**: exempt. A dongle is quiet whenever the car is parked and the dongle asleep, and its last values stay true (a parked car is where it was); Live tracking and Next report due say whether it's still reporting, so nothing goes unavailable.
+- **entity-unavailable**, **log-when-unavailable**: a dongle is quiet whenever the car is parked and it sleeps, and its last values stay true then (a parked car is where it was), so a quiet dongle doesn't make them unavailable. Asleep it still reports with each standby heartbeat (every 6 hours by default), so a day past its Next report due it's unplugged, broken or out of coverage for that long: then its values go unavailable, with a line in the log, and come back with its next report. Last report, Next report due and Live tracking stay available, since they're about the reporting itself. The day is `UNAVAILABLE_AFTER` in `const.py`.
 - **unique-config-entry**: exempt. An entry is made before the dongle knows its address, so there's nothing to recognise a second entry for the same dongle by.
 - **test-before-configure**, **test-before-setup**: exempt. The dongle posts to Home Assistant; there's nothing to connect to. The flow does check that Home Assistant has an HTTPS address the dongle can reach.
