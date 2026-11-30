@@ -50,6 +50,7 @@ async def async_get_config_entry_diagnostics(
         "signal": device.signal,
         "sleeping_until": device.sleeping_until,
         "report_due": device.report_due.isoformat() if device.report_due else None,
+        "available": device.available,
         "on_a_trip": device.trip is not None,
         "last_trip": asdict(device.last_trip) if device.last_trip else None,
     }

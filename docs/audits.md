@@ -9,11 +9,12 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 3. **Security:** sessions can't read code scanning, Dependabot or secret scanning alerts: ask the owner. Run CodeQL locally (the `python-security-and-quality` and `actions-security-and-quality` suites) over a copy of the tracked files. The webhook ID never reaches a log, diagnostics redact it and carry no coordinates, and the webhook answers with an empty 200.
 4. **Checks:** everything in `CLAUDE.md` → "Validate", with 100% coverage.
 5. **The contract with the dongle:** `compact.py` here and `tests/compact.py` in raetha/esphome-freematics differ only in their docstrings.
-6. **Entity model:** against Home Assistant's current developer guidance (state and attributes, naming, categories); every name through `strings.json`, identical to `translations/en.json`.
-7. **Upstream:** Home Assistant releases since the last review (webhook, cloud, device_tracker, event platform changes), and the tests against the newest beta where the test harness allows it.
-8. **Docs:** README and `docs/development.md` match the code (intervals, entity names, the automation example); the `[Unreleased]` section reads as release notes.
-9. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
-10. **Record it:** a dated section below, and changelog lines for anything users notice.
+6. **Quality scale:** `python3 scripts/check_quality_scale.py`, then the review in `docs/quality-scale.md`.
+7. **Entity model:** against Home Assistant's current developer guidance (state and attributes, naming, categories); every name through `strings.json`, identical to `translations/en.json`.
+8. **Upstream:** Home Assistant releases since the last review (webhook, cloud, device_tracker, event platform changes), and the tests against the newest beta where the test harness allows it.
+9. **Docs:** README and `docs/development.md` match the code (intervals, entity names, the automation example); the `[Unreleased]` section reads as release notes.
+10. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
+11. **Record it:** a dated section below, and changelog lines for anything users notice.
 
 ## 2026-11-30: full review
 

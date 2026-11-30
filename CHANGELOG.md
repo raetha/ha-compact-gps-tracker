@@ -17,6 +17,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - A trip's start is dated when the car started moving, which the dongle can only work out once its GPS has a fix: a start older than records already shown is still taken (once), and a start sent without a position begins at where the car was parked.
 - A trip that ended while the dongle had no power (the car parked, then the dongle unplugged or the power cut) gets its real stop, which the dongle reports once powered again, dated at the trip's last fix at moving speed, even though that's older than the slow fixes it sent while parking.
 - The dongle's model (ONE+ Model B) and firmware version on its device, as it reports them once per boot; ONE+ until it does.
+- A dongle's entities go unavailable a day past its next report due (unplugged, broken or out of coverage that long), apart from Last report, Next report due and Live tracking, and come back with its next report; both are logged once.
 - Batches are compact (about 11 bytes a record, with extras in tagged fields that older versions skip, sent as base64 text so they pass through Home Assistant Cloud) and answered with an empty 200, keeping the dongle's cellular data low; a batch sent again because its answer was lost is taken once.
 - The last state survives restarts. Diagnostics are safe to post (the webhook ID is redacted and no coordinates are included) and show the batches and records received, batches missed, repeats, and how late the newest batch arrived; debug logging logs every batch and record.
 
@@ -28,6 +29,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - The README covers installation (from the Marketplace or by hand), supported devices, how entities update, known limitations, removal, and how to leave test builds.
 - Every platform sets `PARALLEL_UPDATES = 0`: nothing is polled or sent.
 - The README links to the dongle's example config on its `main` branch, as the Marketplace shows it with releases.
+- The integration declares its Home Assistant quality scale tier (Platinum) from an assessment of every rule (`quality_scale.yaml`, `docs/quality-scale.md`), shown by a README badge; CI checks the file against Home Assistant's current rule list and the declared tier against the rules.
 - The license names the copyright holder as Elias Hunt (raetha).
 - A review checklist and log (`docs/audits.md`).
 - Lint settings trimmed to the rules the project uses (unused imports and import order are checked in the tests too); ruff 0.17.6.

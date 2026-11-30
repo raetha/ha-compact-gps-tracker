@@ -12,6 +12,7 @@ from typing import Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -25,6 +26,7 @@ from .const import (
     EVENT_TRIP_STOPPED,
     LIVE_WINDOW,
     SLEEP_GRACE,
+    UNAVAILABLE_AFTER,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -165,6 +167,8 @@ class FreematicsDevice:
         self._unsaved = False
         self._update_listeners: set[CALLBACK_TYPE] = set()
         self._event_listeners: set[Callable[[DeviceEvent], None]] = set()
+        self._unavailable_logged = False
+        self._unsub_unavailable: CALLBACK_TYPE | None = None
 
     @property
     def last_report(self) -> datetime | None:
@@ -190,6 +194,60 @@ class FreematicsDevice:
         else:
             due = self.last_time + AWAKE_SILENCE
         return datetime.fromtimestamp(due, UTC)
+
+    @property
+    def unavailable_from(self) -> datetime | None:
+        """When the dongle's values go unavailable unless it reports first: a
+        day past its next report due (None: no report yet)."""
+        due = self.report_due
+        return due + timedelta(seconds=UNAVAILABLE_AFTER) if due else None
+
+    @property
+    def available(self) -> bool:
+        """Whether the dongle's values are recent enough to show."""
+        until = self.unavailable_from
+        return until is None or dt_util.utcnow() < until
+
+    @callback
+    def async_start(self) -> None:
+        """Start watching for a dongle gone quiet for too long."""
+        self._schedule_unavailable()
+
+    @callback
+    def async_stop(self) -> None:
+        """Stop the watch (the entry is unloading)."""
+        if self._unsub_unavailable is not None:
+            self._unsub_unavailable()
+            self._unsub_unavailable = None
+
+    @callback
+    def _schedule_unavailable(self) -> None:
+        self.async_stop()
+        if self.available:
+            self._unavailable_logged = False
+            if (until := self.unavailable_from) is not None:
+                self._unsub_unavailable = async_track_point_in_utc_time(
+                    self._hass, self._went_unavailable, until
+                )
+        elif not self._unavailable_logged:
+            self._log_unavailable()
+
+    @callback
+    def _went_unavailable(self, now: datetime) -> None:
+        self._unsub_unavailable = None
+        self._log_unavailable()
+        for update in list(self._update_listeners):
+            update()
+
+    @callback
+    def _log_unavailable(self) -> None:
+        self._unavailable_logged = True
+        _LOGGER.info(
+            "%s hasn't reported since %s, a day past when it was due: its "
+            "entities are unavailable until it reports again",
+            self._name,
+            self.last_report,
+        )
 
     async def async_load(self) -> None:
         """Restore what was known before Home Assistant restarted."""
@@ -365,6 +423,9 @@ class FreematicsDevice:
             return 0
         self._unsaved = True
         self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
+        if self._unavailable_logged:
+            _LOGGER.info("%s is reporting again", self._name)
+        self._schedule_unavailable()
         if identity_changed:
             self._update_device_registry()
         for event in events:

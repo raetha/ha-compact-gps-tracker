@@ -18,6 +18,7 @@
   "loggers": [
     "custom_components.freematics"
   ],
+  "quality_scale": "platinum",
   "requirements": [],
   "version": "0.1.0"
 }

@@ -3,7 +3,7 @@ name: Build
 # Branches (docs/development.md -> "Branches and releases"): work lands on `dev`, and each
 # release is one squash-merged pull request from `dev` into `main`.
 # Every push and pull request: changelog check, ruff, mypy, the full test suite (100% line
-# coverage), hassfest and HACS validation.
+# coverage), the quality scale check, hassfest and HACS validation.
 # Push to main: if manifest.json's version has no `<version>` tag yet, tag it and publish the
 # GitHub release (the changelog section as notes, freematics.zip attached: HACS installs from it,
 # per hacs.json's zip_release), delete the test builds, then reset `dev` to `main` when they
@@ -119,8 +119,28 @@ jobs:
           --cov=custom_components/freematics --cov-report=term-missing:skip-covered
           --cov-fail-under=100
 
+  # hassfest only checks quality_scale.yaml for core integrations; this fails when Home
+  # Assistant adds or retires a rule our file doesn't cover, or the manifest's tier isn't the
+  # one the rules support (docs/quality-scale.md).
+  quality-scale:
+    name: Quality scale rules
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+
+      - name: Compare quality_scale.yaml with Home Assistant's rule list
+        run: python3 scripts/check_quality_scale.py
+
   release:
-    needs: [validate, lint, tests]
+    needs: [validate, lint, tests, quality-scale]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
@@ -202,7 +222,7 @@ jobs:
           fi
 
   test-build:
-    needs: [validate, lint, tests]
+    needs: [validate, lint, tests, quality-scale]
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/dev'
     runs-on: ubuntu-24.04
     permissions:
@@ -264,7 +284,7 @@ jobs:
   ci:
     name: CI passed
     if: always()
-    needs: [validate, lint, tests]
+    needs: [validate, lint, tests, quality-scale]
     runs-on: ubuntu-24.04
     permissions: {}
     steps:

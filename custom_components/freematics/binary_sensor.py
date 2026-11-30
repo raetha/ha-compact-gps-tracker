@@ -57,6 +57,7 @@ class FreematicsLiveTracking(FreematicsEntity, BinarySensorEntity):
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_translation_key = "live_tracking"
+    _about_reporting = True
     _unsub_timer: CALLBACK_TYPE | None = None
 
     @property
