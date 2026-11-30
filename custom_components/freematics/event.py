@@ -13,6 +13,9 @@ from .const import EVENT_IMPACT, EVENT_TRIP_STARTED, EVENT_TRIP_STOPPED
 from .device import DeviceEvent
 from .entity import FreematicsEntity
 
+# Nothing is polled or sent: entities update from the dongle's batches.
+PARALLEL_UPDATES = 0
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
