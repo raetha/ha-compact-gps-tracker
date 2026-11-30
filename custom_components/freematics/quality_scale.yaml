@@ -1,0 +1,327 @@
+rules:
+  # ── Bronze ────────────────────────────────────────────────────────────────
+
+  action-setup:
+    status: exempt
+    comment: >
+      The integration registers no service actions.
+
+  appropriate-polling:
+    status: exempt
+    comment: >
+      Nothing is polled: the dongle posts batches to its webhook, and every
+      entity sets should_poll False.
+
+  brands:
+    status: done
+    comment: >
+      Icons in custom_components/freematics/brand (icon.png, icon@2x.png).
+
+  common-modules:
+    status: done
+    comment: >
+      The base entity (device info, unique ID, listening for batches) is in
+      entity.py; one dongle's state in device.py; the batch format in
+      compact.py.
+
+  config-flow:
+    status: done
+    comment: >
+      Set up from the UI: the user step asks for a name (with a
+      data_description) and shows the webhook address; strings in
+      strings.json.
+
+  config-flow-test-coverage:
+    status: done
+    comment: >
+      tests/test_config_flow.py covers every path: Home Assistant Cloud's
+      address, the external address, cloud not connected, no HTTPS address,
+      and reconfigure with and without an address (100% coverage).
+
+  dependency-transparency:
+    status: done
+    comment: >
+      No requirements: manifest.json lists none.
+
+  docs-actions:
+    status: exempt
+    comment: >
+      The integration registers no service actions.
+
+  docs-conditions:
+    status: exempt
+    comment: >
+      The integration registers no automation conditions.
+
+  docs-high-level-description:
+    status: done
+    comment: >
+      README opens with what the integration does and the ESPHome firmware it
+      works with, and what it's for.
+
+  docs-installation-instructions:
+    status: done
+    comment: >
+      README "Installation" (Marketplace or by hand) and "Setup" (adding a
+      dongle and putting its address in its ESPHome config).
+
+  docs-removal-instructions:
+    status: done
+    comment: >
+      README "Removal": deleting a dongle's entry, taking the webhook out of
+      its ESPHome config, and removing the integration.
+
+  docs-triggers:
+    status: exempt
+    comment: >
+      The integration registers no automation triggers.
+
+  entity-event-setup:
+    status: done
+    comment: >
+      Entities subscribe to the dongle's batches and events in
+      async_added_to_hass, unsubscribed through async_on_remove; Live
+      tracking's timer is cancelled the same way.
+
+  entity-unique-id:
+    status: done
+    comment: >
+      Every entity's unique ID is the config entry's ID and the entity's key.
+
+  has-entity-name:
+    status: done
+    comment: >
+      _attr_has_entity_name in the base entity; the tracker takes the
+      device's own name.
+
+  runtime-data:
+    status: done
+    comment: >
+      The dongle's state (FreematicsDevice) is the entry's runtime_data, typed
+      through FreematicsConfigEntry.
+
+  test-before-configure:
+    status: exempt
+    comment: >
+      There's nothing to connect to: the dongle posts to Home Assistant, not
+      the other way round. The flow checks what it can, that Home Assistant
+      has an HTTPS address the dongle can reach (no_https_url otherwise).
+
+  test-before-setup:
+    status: exempt
+    comment: >
+      There's nothing to connect to at setup: the entry restores the stored
+      state and registers the webhook, and the dongle posts when it has
+      something to send.
+
+  unique-config-entry:
+    status: exempt
+    comment: >
+      Each entry is one dongle with a webhook generated for it; the dongle
+      knows nothing until its address is put in its config, so there's no
+      identifier to find a duplicate by when the entry is made.
+
+  # ── Silver ────────────────────────────────────────────────────────────────
+
+  action-exceptions:
+    status: exempt
+    comment: >
+      No service actions, and no entity that takes an action (sensors,
+      binary sensors, a tracker and events only).
+
+  config-entry-unloading:
+    status: done
+    comment: >
+      async_unload_entry unloads the platforms, unregisters the webhook and
+      saves the state; tested.
+
+  docs-configuration-parameters:
+    status: exempt
+    comment: >
+      No options flow. The dongle's own settings are documented with its
+      firmware (ESPHome for Freematics).
+
+  docs-installation-parameters:
+    status: done
+    comment: >
+      README "Setup" describes the one field (the name) and the address the
+      flow shows; the form has a data_description too.
+
+  entity-unavailable:
+    status: exempt
+    comment: >
+      Nothing is polled, so there's no failed update to report. A dongle is
+      quiet whenever the car is parked and the dongle asleep, and its last
+      values stay true then (a parked car is where it was), so the entities
+      keep them; whether the dongle is still reporting has its own entities,
+      Live tracking and Next report due (overdue once it passes with no newer
+      Last report).
+
+  integration-owner:
+    status: done
+    comment: >
+      codeowners in manifest.json: @raetha.
+
+  log-when-unavailable:
+    status: exempt
+    comment: >
+      No entity goes unavailable (see entity-unavailable). A batch that can't
+      be read is logged as a warning each time.
+
+  parallel-updates:
+    status: done
+    comment: >
+      PARALLEL_UPDATES = 0 on every platform: nothing is polled or sent.
+
+  reauthentication-flow:
+    status: exempt
+    comment: >
+      No credentials: the webhook ID is generated by Home Assistant and kept
+      in the entry; Reconfigure shows the address again.
+
+  test-coverage:
+    status: done
+    comment: >
+      100% line coverage, enforced in CI (--cov-fail-under=100).
+
+  # ── Gold ──────────────────────────────────────────────────────────────────
+
+  devices:
+    status: done
+    comment: >
+      One device per dongle, named after the entry, with the model and
+      firmware the dongle reports once per boot.
+
+  diagnostics:
+    status: done
+    comment: >
+      Config entry diagnostics: batch and record counts, repeats, gaps, the
+      newest batch's delay, model, firmware and state, with the webhook ID
+      redacted and no coordinates.
+
+  discovery:
+    status: exempt
+    comment: >
+      The dongle is on cellular, out on the internet: nothing on the local
+      network to discover.
+
+  discovery-update-info:
+    status: exempt
+    comment: >
+      No discovery (see discovery).
+
+  docs-data-update:
+    status: done
+    comment: >
+      README "How it updates": batch, trip and heartbeat timing, and what a
+      batch does to the entities.
+
+  docs-examples:
+    status: done
+    comment: >
+      README "Example: a dongle that stopped reporting", an automation on Next
+      report due.
+
+  docs-known-limitations:
+    status: done
+    comment: >
+      README "Known limitations": no back-dated history, position age between
+      batches, the HTTPS address, entities kept while quiet.
+
+  docs-supported-devices:
+    status: done
+    comment: >
+      README "Supported devices": Freematics ONE+ dongles running ESPHome for
+      Freematics with its webhook uplink.
+
+  docs-supported-functions:
+    status: done
+    comment: >
+      README's opening list describes every entity and event.
+
+  docs-troubleshooting:
+    status: done
+    comment: >
+      README "Troubleshooting": diagnostics and debug logging, and what's safe
+      to post.
+
+  docs-use-cases:
+    status: done
+    comment: >
+      README's opening "What it's for", and the example automation.
+
+  dynamic-devices:
+    status: exempt
+    comment: >
+      One device per config entry, created with it; a dongle never brings
+      other devices.
+
+  entity-category:
+    status: done
+    comment: >
+      Signal, satellites, HDOP, last report, next report due and live
+      tracking are diagnostic.
+
+  entity-device-class:
+    status: done
+    comment: >
+      Device classes wherever Home Assistant has one (speed, distance,
+      voltage, temperature, duration, signal strength, timestamp, moving,
+      connectivity); heading, satellites and HDOP have none.
+
+  entity-disabled-by-default:
+    status: done
+    comment: >
+      HDOP is disabled by default: the tracker's accuracy already carries it.
+
+  entity-translations:
+    status: done
+    comment: >
+      Every entity is named through a translation key; strings.json and
+      translations/en.json are identical.
+
+  exception-translations:
+    status: exempt
+    comment: >
+      The integration raises no exceptions to the user: the flow's outcomes
+      are translated aborts, and a bad batch is an HTTP 400 to the dongle.
+
+  icon-translations:
+    status: done
+    comment: >
+      icons.json gives the entities' icons, by state where it helps.
+
+  reconfiguration-flow:
+    status: done
+    comment: >
+      Reconfigure shows the webhook address again and switches the entry to
+      Home Assistant Cloud's address when a subscription started since.
+
+  repair-issues:
+    status: exempt
+    comment: >
+      Nothing the user has to fix outside a flow: a dongle that stops
+      reporting is shown by Next report due, for an automation to act on.
+
+  stale-devices:
+    status: exempt
+    comment: >
+      One device per entry, removed with it.
+
+  # ── Platinum ──────────────────────────────────────────────────────────────
+
+  async-dependency:
+    status: exempt
+    comment: >
+      No third-party library.
+
+  inject-websession:
+    status: exempt
+    comment: >
+      No HTTP requests: the dongle posts to Home Assistant's webhook.
+
+  strict-typing:
+    status: done
+    comment: >
+      mypy with Home Assistant core's strict settings (mypy.ini) over the
+      whole integration, in CI.

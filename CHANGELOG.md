@@ -28,6 +28,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - The README covers installation (from the Marketplace or by hand), supported devices, how entities update, known limitations, removal, and how to leave test builds.
 - Every platform sets `PARALLEL_UPDATES = 0`: nothing is polled or sent.
 - The README links to the dongle's example config on its `main` branch, as the Marketplace shows it with releases.
+- The integration declares its Home Assistant quality scale tier (Platinum) from an assessment of every rule (`quality_scale.yaml`, `docs/quality-scale.md`), shown by a README badge; CI checks the file against Home Assistant's current rule list and the declared tier against the rules.
 - The license names the copyright holder as Elias Hunt (raetha).
 - A review checklist and log (`docs/audits.md`).
 - Lint settings trimmed to the rules the project uses (unused imports and import order are checked in the tests too); ruff 0.17.6.

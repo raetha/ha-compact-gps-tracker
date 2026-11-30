@@ -6,6 +6,7 @@
 | --- | --- |
 | `custom_components/freematics/` | The integration: `compact.py` (the batch format), `device.py` (one dongle's state, restored across restarts), `config_flow.py` (name a dongle, get its webhook address), the entity platforms |
 | `tests/` | pytest with Home Assistant's test harness (100% line coverage); `tests/encode.py` builds test batches |
+| `custom_components/freematics/quality_scale.yaml`, `scripts/check_quality_scale.py` | The quality scale assessment and its check (`docs/quality-scale.md`) |
 | `scripts/release.py` | Changelog checks, test-build versions, release notes and the release zip, for CI |
 
 ## How a batch flows

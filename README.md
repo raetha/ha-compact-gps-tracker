@@ -1,5 +1,7 @@
 # Freematics for Home Assistant
 
+[![Quality Scale](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=quality%20scale&url=https://raw.githubusercontent.com/raetha/ha-freematics/main/custom_components/freematics/manifest.json&query=$.quality_scale)](https://github.com/raetha/ha-freematics/blob/main/custom_components/freematics/quality_scale.yaml)
+
 A Home Assistant integration for Freematics ONE+ GPS dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics). Each dongle posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
 
 - a device tracker, with an accuracy estimated from the satellite fix;
