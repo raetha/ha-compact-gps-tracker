@@ -157,7 +157,10 @@ rules:
       unavailable only a day past its Next report due, when they're a day
       stale (UNAVAILABLE_AFTER, device.available). Last report, Next report
       due and Live tracking stay available: they're about the reporting
-      itself.
+      itself. So does the tracker: where a dongle last was stays worth
+      knowing, perhaps months later (a tracker found and unplugged at a
+      seasonal property), and the recorder purges history after 10 days by
+      default, so its state is the only lasting copy.
 
   integration-owner:
     status: done

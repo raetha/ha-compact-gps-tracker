@@ -37,7 +37,9 @@ class FreematicsSensorDescription(SensorEntityDescription):
     """A sensor and where its value comes from."""
 
     value: Callable[[FreematicsDevice], float | int | datetime | None]
-    about_reporting: bool = False  # stays available when the dongle is long overdue
+    kept_when_overdue: bool = (
+        False  # stays available when the dongle is long overdue (entity.py)
+    )
 
 
 SENSORS: tuple[FreematicsSensorDescription, ...] = (
@@ -138,7 +140,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
     FreematicsSensorDescription(
         key="last_report",
         translation_key="last_report",
-        about_reporting=True,
+        kept_when_overdue=True,
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda d: d.last_report,
@@ -146,7 +148,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
     FreematicsSensorDescription(
         key="next_report",
         translation_key="next_report",
-        about_reporting=True,
+        kept_when_overdue=True,
         device_class=SensorDeviceClass.TIMESTAMP,
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda d: d.report_due,
@@ -177,7 +179,7 @@ class FreematicsSensor(FreematicsEntity, SensorEntity):
     ) -> None:
         super().__init__(entry, description.key)
         self.entity_description = description
-        self._about_reporting = description.about_reporting
+        self._kept_when_overdue = description.kept_when_overdue
 
     @property
     @override

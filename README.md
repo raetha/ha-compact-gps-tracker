@@ -71,7 +71,7 @@ Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_s
 - Home Assistant can't store back-dated states: records that arrive late (after a coverage gap) move the device to the newest one, without the track in between in the history. Trip starts and stops still fire, carrying the time they were recorded. For drive history and replay, run Traccar as well.
 - Between batches the position is up to 5 minutes old on a trip; a shorter `ha_send_interval` costs cellular data.
 - The dongle needs an HTTPS address it can reach from the internet: Home Assistant Cloud's, or Home Assistant's own external HTTPS URL.
-- Entities keep their last values while a dongle is quiet (a parked car is where it was): Live tracking and Next report due say whether it's still reporting. Asleep, a dongle still reports with each standby heartbeat (every 6 hours by default), so a day past its Next report due its values go unavailable (all but Last report, Next report due and Live tracking) until it reports again.
+- Entities keep their last values while a dongle is quiet (a parked car is where it was): Live tracking and Next report due say whether it's still reporting. Asleep, a dongle still reports with each standby heartbeat (every 6 hours by default), so a day past its Next report due its values go unavailable until it reports again, all but the location (where it last was stays on the map, however long ago) and Last report, Next report due and Live tracking.
 
 ## Troubleshooting
 
