@@ -151,6 +151,10 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
 )
 
 
+# Nothing is polled or sent: entities update from the dongle's batches.
+PARALLEL_UPDATES = 0
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: FreematicsConfigEntry,

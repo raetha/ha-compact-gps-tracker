@@ -13,9 +13,21 @@ No Traccar server is needed, and it uses little cellular data: a record is about
 
 Not released yet: it's being built and tested.
 
+What it's for: seeing where each car is and whether it's on the road, being told when a trip starts or stops or the car takes a hard knock, keeping a log of trips (distance, time, speeds), and noticing when a dongle has gone quiet.
+
+## Supported devices
+
+Freematics ONE+ dongles (tested on the Model B) running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) with its Home Assistant webhook uplink (`packages/uplink-ha-webhook.yaml`). The stock Freematics firmware and other trackers aren't supported: they don't send this integration's batches.
+
+## Installation
+
+Through Home Assistant's Marketplace (HACS on Home Assistant 2026.10 and older): add this repository as a custom repository of type Integration, install Freematics, and restart Home Assistant.
+
+By hand: download `freematics.zip` from the newest [release](https://github.com/raetha/ha-freematics/releases), unpack it into `config/custom_components/freematics/` (the files sit at the zip's top level), and restart Home Assistant.
+
 ## Setup
 
-1. Install the integration (below) and restart Home Assistant.
+1. Install the integration (above) and restart Home Assistant.
 2. Settings → Devices & services → Add integration → Freematics, and name the dongle after its car. Home Assistant makes a webhook for it and shows its address: Home Assistant Cloud's when you subscribe, otherwise your Home Assistant's external HTTPS address (Settings → System → Network). The dongle reaches it from the internet, so nothing else at home needs opening. Reconfigure shows the address again.
 3. In ESPHome Device Builder, add the address to Secrets under a name of its own for each dongle (such as `volvo_webhook_url`), set the device config's `ha_webhook_url: !secret volvo_webhook_url`, and install the dongle with [`examples/car-ha-integration.yaml`](https://github.com/raetha/esphome-freematics/blob/dev/examples/car-ha-integration.yaml) (or add `packages/uplink-ha-webhook.yaml` to the Traccar example to report to both).
 
@@ -48,9 +60,24 @@ mode: single
 
 A car out of coverage for a long drive fires it too; the dongle keeps what it records and sends it all once back in coverage.
 
+## How it updates
+
+Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_send_interval`), at once when a trip starts or stops, one record every 15 minutes while parked and awake (`ha_heartbeat_interval`), and one before it sleeps saying when it will report next. Each batch moves every entity to the newest record in it.
+
+## Known limitations
+
+- Home Assistant can't store back-dated states: records that arrive late (after a coverage gap) move the device to the newest one, without the track in between in the history. Trip starts and stops still fire, carrying the time they were recorded. For drive history and replay, run Traccar as well.
+- Between batches the position is up to 5 minutes old on a trip; a shorter `ha_send_interval` costs cellular data.
+- The dongle needs an HTTPS address it can reach from the internet: Home Assistant Cloud's, or Home Assistant's own external HTTPS URL.
+- Entities keep their last values while a dongle is quiet (a parked car is where it was): Live tracking and Next report due say whether it's still reporting.
+
 ## Troubleshooting
 
 Diagnostics (the device's ⋮ menu → Download diagnostics) are safe to post: they count the batches and records received, those missed or sent twice, and how late the newest one arrived, with the webhook ID redacted and no coordinates. For more, turn on debug logging (Settings → Devices & services → Freematics → ⋮ → Enable debug logging): each batch and every record in it is logged, coordinates included, so check a debug log before posting it.
+
+## Removal
+
+Settings → Devices & services → Freematics → the dongle's ⋮ menu → Delete: this removes its device and entities, its webhook (and Home Assistant Cloud's address for it) and what it stored. Then take `ha_webhook_url` and the webhook uplink out of the dongle's ESPHome config, or it keeps posting to an address that no longer answers. To remove the integration itself, delete every dongle, then remove Freematics in the Marketplace (or delete `config/custom_components/freematics/`) and restart Home Assistant.
 
 ## Test builds
 
