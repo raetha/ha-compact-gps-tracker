@@ -15,6 +15,20 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 9. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
 10. **Record it:** a dated section below, and changelog lines for anything users notice.
 
+## 2026-11-30: full review
+
+The whole integration on `dev`, alongside the dongle repository's review. A first pass the same morning reviewed only the dongle repository; this one covers this repository and the steps that pass skipped.
+
+- **Pull requests and pins:** none open but #1 (below). pytest-homeassistant-custom-component 0.13.375 is still its newest (Home Assistant 2026.10.4); ruff 0.17.6 and mypy 2.4.1 current. Home Assistant 2026.11.3 and 2026.12.0b3 are out: the webhook, cloud, network, config entry flow, device tracker, event, binary sensor, sensor and diagnostics code the integration uses keeps the same API (2026.10.4 against 2026.12.0b3); the entity classes moved to `entity.py` modules but are still exported where the integration imports them. The tests can't run under the beta (the harness pins 2026.10.4).
+- **Security:** CodeQL 2.27.6 (Python and Actions security-and-quality suites): nothing. Ruleset on `main` active, `dev` protected (force pushes allowed, deletion not), squash only.
+- **Correctness:** ruff, mypy, the tests at 100% coverage, the markdown and release checks; CI green on `dev`.
+- **Contract with the dongle:** `compact.py` and the dongle repository's `tests/compact.py` differ only in their docstrings.
+- **Quality scale (new):** the integration had no assessment, which `repo-workflow` asks of every integration from its first release. Every one of core's current rules is assessed in `quality_scale.yaml`; the rules support Platinum; a CI check from ha-dockhand compares the file with core's rule list and the declared tier with the rules. On pull request #1 (`try/quality-scale`) for the owner to review before the tier is declared, mainly the judgement calls in `docs/quality-scale.md` (entity-unavailable).
+- **Fixed on `dev`:** the README's setup pointed to installation instructions "below" that didn't exist: it now has installation (Marketplace and by hand), supported devices, how it updates, known limitations, removal, and how to leave test builds; every platform sets `PARALLEL_UPDATES = 0`; the README links the dongle's example on `main` (the Marketplace shows the README with releases; until both repositories' first releases the link reaches only `main`'s skeleton).
+- **repo-workflow:** checked against the current skill: branches and default branch, changelog, tags, CI (permissions, pins, `persist-credentials`, the gate, release, sync-dev, test-build numbering), Dependabot, the files every repo gets, links, licence. Differences found: the quality scale file, tier, badge and check (pull request #1), the README's way back from test builds and its cross-repository link (fixed).
+- **Translations:** `strings.json` and `translations/en.json` identical; every entity name, state and flow text goes through them; event attributes are data, not translated.
+- **Performance:** nothing is polled; each batch is decoded and applied once, in proportion to its records (at most about 1.4 KB). Nothing to measure beyond that.
+
 ## 2026-11-27: full review (before an alpha release)
 
 The whole integration on `dev` (0.1.0, DRAFT), after a week on the owner's dongle in the Volvo.
