@@ -81,4 +81,4 @@ Settings → Devices & services → Freematics → the dongle's ⋮ menu → Del
 
 ## Test builds
 
-Add this repository to Home Assistant's Marketplace (HACS on Home Assistant 2026.10 and older) as a custom repository of type Integration, turn on pre-releases for Freematics (its ⋮ menu, or its **Pre-release** switch), and install the newest test build.
+Add this repository to Home Assistant's Marketplace (HACS on Home Assistant 2026.10 and older) as a custom repository of type Integration, turn on pre-releases for Freematics (its ⋮ menu, or its **Pre-release** switch), and install the newest test build. To go back, turn pre-releases off and use Redownload to pick the newest release.
