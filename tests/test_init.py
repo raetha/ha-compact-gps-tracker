@@ -552,18 +552,19 @@ async def test_unavailable_a_day_past_its_next_report_due(
     freezer.move_to(due + timedelta(hours=24) - timedelta(seconds=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
-    assert state("device_tracker.volvo") != "unavailable"
+    assert state("sensor.volvo_speed") != "unavailable"
     freezer.move_to(due + timedelta(hours=24, seconds=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     for entity_id in (
-        "device_tracker.volvo",
         "sensor.volvo_speed",
         "binary_sensor.volvo_moving",
         "event.volvo_trip",
     ):
         assert state(entity_id) == "unavailable", entity_id
+    # Where it last was stays, with the entities about its reporting
     for entity_id in (
+        "device_tracker.volvo",
         "sensor.volvo_last_report",
         "sensor.volvo_next_report_due",
         "binary_sensor.volvo_live_tracking",
@@ -573,11 +574,12 @@ async def test_unavailable_a_day_past_its_next_report_due(
     # Home Assistant restarts meanwhile: still unavailable, said once more.
     await hass.config_entries.async_reload(loaded.entry_id)
     await hass.async_block_till_done()
-    assert state("device_tracker.volvo") == "unavailable"
+    assert state("sensor.volvo_speed") == "unavailable"
+    assert hass.states.get("device_tracker.volvo").attributes["latitude"] is not None
     assert caplog.text.count("a day past when it was due") == 2
     # It reports again: back, said once.
     late = {"kind": "heartbeat", "time": int((start + timedelta(hours=25)).timestamp())}
     await post(hass_client_no_auth, batch([late], sequence=2))
     await hass.async_block_till_done()
-    assert state("device_tracker.volvo") != "unavailable"
+    assert state("sensor.volvo_speed") != "unavailable"
     assert caplog.text.count("is reporting again") == 1

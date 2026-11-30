@@ -31,6 +31,7 @@ class FreematicsTracker(FreematicsEntity, TrackerEntity):
 
     _attr_name = None  # the device's own name
     _attr_translation_key = "location"
+    _kept_when_overdue = True
 
     @property
     @override
