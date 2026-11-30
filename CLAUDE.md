@@ -14,7 +14,7 @@ Freematics: a Home Assistant custom integration (Marketplace/HACS, Python 3.14) 
 
 ## Validate
 
-- `pip install --upgrade uv --break-system-packages`, `/usr/local/bin/uv python install 3.14`, `/usr/local/bin/uv venv --python 3.14 .venv`, `/usr/local/bin/uv pip install -r requirements_test.txt --python .venv/bin/python`, then `.venv/bin/ruff check custom_components tests scripts`, `.venv/bin/ruff format --check custom_components tests scripts`, `.venv/bin/mypy`, `.venv/bin/pytest tests --cov=custom_components/freematics --cov-fail-under=100`, `python3 scripts/markdown.py --check $(git ls-files '*.md')`, `python3 scripts/release.py check`.
+- `pip install --upgrade uv --break-system-packages`, `/usr/local/bin/uv python install 3.14`, `/usr/local/bin/uv venv --python 3.14 .venv`, `/usr/local/bin/uv pip install -r requirements_test.txt --python .venv/bin/python`, then `.venv/bin/ruff check custom_components tests scripts`, `.venv/bin/ruff format --check custom_components tests scripts`, `.venv/bin/mypy`, `.venv/bin/pytest tests --cov=custom_components/freematics --cov-fail-under=100`, `python3 scripts/markdown.py --check $(git ls-files '*.md')`, `python3 scripts/release.py check`, `python3 scripts/check_quality_scale.py`.
 
 ## Hard-won facts
 

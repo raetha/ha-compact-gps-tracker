@@ -28,4 +28,9 @@ SLEEP_GRACE: Final = 15 * 60  # seconds
 # On a trip the dongle posts a batch every 5 minutes (ha_send_interval); while
 # batches keep coming within this, it's reporting live.
 LIVE_WINDOW: Final = 10 * 60  # seconds
+# Even asleep a dongle reports with each standby heartbeat (every 6 hours by
+# default), so one a whole day past its next report due is unplugged,
+# broken or out of coverage for that long: its values are a day stale and its
+# entities go unavailable until it reports again.
+UNAVAILABLE_AFTER: Final = 24 * 3600  # seconds past the next report due
 DEFAULT_MODEL: Final = "ONE+"  # until the dongle says which

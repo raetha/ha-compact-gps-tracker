@@ -17,6 +17,9 @@ class FreematicsEntity(Entity):
 
     _attr_has_entity_name = True
     _attr_should_poll = False
+    # Entities about the reporting itself stay available when the dongle is
+    # long overdue: that's what they're for.
+    _about_reporting = False
 
     def __init__(self, entry: FreematicsConfigEntry, key: str) -> None:
         self.device: FreematicsDevice = entry.runtime_data
@@ -28,6 +31,12 @@ class FreematicsEntity(Entity):
             model=self.device.model or DEFAULT_MODEL,
             sw_version=self.device.firmware,
         )
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Unavailable once the dongle is a day past its next report due."""
+        return super().available and (self._about_reporting or self.device.available)
 
     @override
     async def async_added_to_hass(self) -> None:

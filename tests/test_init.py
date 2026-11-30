@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import base64
+import logging
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -24,7 +26,9 @@ from .conftest import WEBHOOK_ID
 from .encode import batch
 
 URL = f"/api/webhook/{WEBHOOK_ID}"
-T = 1_763_700_000
+# An hour before the test runs: records as recent as a dongle's (a day past
+# its next report due, its entities go unavailable).
+T = int(time.time()) // 60 * 60 - 3600
 
 
 async def post(hass_client_no_auth, batch_bytes: bytes, raw: bool = False) -> int:
@@ -82,7 +86,11 @@ async def test_a_batch_updates_every_entity(
     assert hass.states.get("sensor.volvo_altitude").state == "241"
     assert hass.states.get("sensor.volvo_satellites").state == "10"
     assert hass.states.get("sensor.volvo_battery_voltage").state == "14.1"
-    assert hass.states.get("sensor.volvo_last_report").state.startswith("2025-11-21")
+    last = max(record["time"] for record in trip())
+    assert (
+        hass.states.get("sensor.volvo_last_report").state
+        == dt_util.utc_from_timestamp(last).isoformat()
+    )
     trip_event = hass.states.get("event.volvo_trip")
     assert trip_event.attributes["event_type"] == "trip_started"
     assert trip_event.attributes["latitude"] == 43.8185
@@ -522,3 +530,54 @@ async def test_a_stop_dated_before_a_record_already_taken(
     assert hass.states.get("event.volvo_trip").attributes["event_type"] == (
         "trip_stopped"
     )
+
+
+async def test_unavailable_a_day_past_its_next_report_due(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    freezer,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def state(entity_id: str) -> str:
+        return hass.states.get(entity_id).state
+
+    caplog.set_level(logging.INFO, logger="custom_components.freematics")
+    start = dt_util.utcnow()
+    await post(hass_client_no_auth, batch(trip()))
+    await hass.async_block_till_done()
+    last = max(record["time"] for record in trip())
+    due = dt_util.utc_from_timestamp(last + 45 * 60)
+    # A day past due, not before: the values go, the reporting entities stay.
+    freezer.move_to(due + timedelta(hours=24) - timedelta(seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert state("device_tracker.volvo") != "unavailable"
+    freezer.move_to(due + timedelta(hours=24, seconds=1))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    for entity_id in (
+        "device_tracker.volvo",
+        "sensor.volvo_speed",
+        "binary_sensor.volvo_moving",
+        "event.volvo_trip",
+    ):
+        assert state(entity_id) == "unavailable", entity_id
+    for entity_id in (
+        "sensor.volvo_last_report",
+        "sensor.volvo_next_report_due",
+        "binary_sensor.volvo_live_tracking",
+    ):
+        assert state(entity_id) != "unavailable", entity_id
+    assert caplog.text.count("a day past when it was due") == 1
+    # Home Assistant restarts meanwhile: still unavailable, said once more.
+    await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    assert state("device_tracker.volvo") == "unavailable"
+    assert caplog.text.count("a day past when it was due") == 2
+    # It reports again: back, said once.
+    late = {"kind": "heartbeat", "time": int((start + timedelta(hours=25)).timestamp())}
+    await post(hass_client_no_auth, batch([late], sequence=2))
+    await hass.async_block_till_done()
+    assert state("device_tracker.volvo") != "unavailable"
+    assert caplog.text.count("is reporting again") == 1

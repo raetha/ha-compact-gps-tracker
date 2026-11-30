@@ -1,5 +1,7 @@
 # Freematics for Home Assistant
 
+[![Quality Scale](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=quality%20scale&url=https://raw.githubusercontent.com/raetha/ha-freematics/main/custom_components/freematics/manifest.json&query=$.quality_scale)](https://github.com/raetha/ha-freematics/blob/main/custom_components/freematics/quality_scale.yaml)
+
 A Home Assistant integration for Freematics ONE+ GPS dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics). Each dongle posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
 
 - a device tracker, with an accuracy estimated from the satellite fix;
@@ -69,7 +71,7 @@ Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_s
 - Home Assistant can't store back-dated states: records that arrive late (after a coverage gap) move the device to the newest one, without the track in between in the history. Trip starts and stops still fire, carrying the time they were recorded. For drive history and replay, run Traccar as well.
 - Between batches the position is up to 5 minutes old on a trip; a shorter `ha_send_interval` costs cellular data.
 - The dongle needs an HTTPS address it can reach from the internet: Home Assistant Cloud's, or Home Assistant's own external HTTPS URL.
-- Entities keep their last values while a dongle is quiet (a parked car is where it was): Live tracking and Next report due say whether it's still reporting.
+- Entities keep their last values while a dongle is quiet (a parked car is where it was): Live tracking and Next report due say whether it's still reporting. Asleep, a dongle still reports with each standby heartbeat (every 6 hours by default), so a day past its Next report due its values go unavailable (all but Last report, Next report due and Live tracking) until it reports again.
 
 ## Troubleshooting
 

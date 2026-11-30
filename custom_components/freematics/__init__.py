@@ -32,6 +32,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
     device = FreematicsDevice(hass, entry.entry_id, entry.title)
     await device.async_load()
     entry.runtime_data = device
+    device.async_start()
+    entry.async_on_unload(device.async_stop)
 
     async def handle_webhook(
         hass: HomeAssistant, webhook_id: str, request: web.Request
