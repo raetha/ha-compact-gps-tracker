@@ -25,6 +25,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 
 ### Internal
 
+- The quality scale check reads Home Assistant's rule list through GitHub's API with the workflow's token in CI (the raw file is rate-limited on shared runners) and retries a rate limit or outage twice, as ha-dockhand's does.
 - The README suggests the places integration for street addresses.
 - The README covers installation (from the Marketplace or by hand), supported devices, how entities update, known limitations, removal, and how to leave test builds.
 - The README opens with the same badges as the owner's other integrations: Marketplace, release, build, quality scale and installs.
