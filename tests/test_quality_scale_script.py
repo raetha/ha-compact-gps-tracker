@@ -54,3 +54,43 @@ def test_a_new_rule_in_core_fails(tmp_path, monkeypatch, capsys, ours) -> None:
     monkeypatch.setattr("sys.argv", ["check", str(source)])
     assert check.main() == 1
     assert "missing rule: extra-0 (gold)" in capsys.readouterr().out
+
+
+def test_ci_reads_the_rules_through_the_api_with_its_token(monkeypatch) -> None:
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("GITHUB_TOKEN", "t0k")
+    request = check.rules_request()
+    assert request.full_url == check.RULES_API_URL
+    assert request.get_header("Authorization") == "Bearer t0k"
+    # Outside CI a token in the environment isn't used: it may not read
+    # other repositories
+    monkeypatch.delenv("GITHUB_ACTIONS")
+    assert check.rules_request().full_url == check.RULES_URL
+
+
+def test_a_rate_limit_is_retried_then_fails(monkeypatch) -> None:
+    import urllib.error
+
+    calls: list[float] = []
+
+    def refuse(*_args, **_kwargs):
+        raise urllib.error.HTTPError(check.RULES_URL, 429, "Too Many", {}, None)
+
+    monkeypatch.setattr(check.urllib.request, "urlopen", refuse)
+    with pytest.raises(urllib.error.HTTPError):
+        check.fetch_rules(sleep=calls.append)
+    assert calls == list(check.RETRY_DELAYS)
+
+
+def test_a_missing_file_is_not_retried(monkeypatch) -> None:
+    import urllib.error
+
+    calls: list[float] = []
+
+    def missing(*_args, **_kwargs):
+        raise urllib.error.HTTPError(check.RULES_URL, 404, "Not Found", {}, None)
+
+    monkeypatch.setattr(check.urllib.request, "urlopen", missing)
+    with pytest.raises(urllib.error.HTTPError):
+        check.fetch_rules(sleep=calls.append)
+    assert calls == []
