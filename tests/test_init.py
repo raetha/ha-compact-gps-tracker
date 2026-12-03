@@ -289,6 +289,29 @@ async def test_a_trip_is_summed_up_at_its_stop(
     assert hass.states.get("sensor.volvo_last_trip_top_speed").state == "90"
 
 
+async def test_the_dongles_trip_totals_win(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """Sent only a trip's start and stop, the summary takes the dongle's
+    distance and top speed, counted from every GPS fix."""
+    start = {"kind": "start", "time": T, "lat": 43.8, "lon": -72.3, "speed": 20}
+    stop = {
+        "kind": "stop",
+        "time": T + 1200,
+        "lat": 43.81,
+        "lon": -72.3,
+        "trip_distance": 15400,
+        "trip_max_speed": 104,
+    }
+    await post(hass_client_no_auth, batch([start, stop]))
+    await hass.async_block_till_done()
+    event = hass.states.get("event.volvo_trip").attributes
+    assert event["distance_km"] == 15.4
+    assert event["max_speed_kmh"] == 104
+    assert event["duration_min"] == 20.0
+    assert event["average_speed_kmh"] == 46.2
+
+
 async def test_a_stop_without_its_start_has_no_summary(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
 ) -> None:

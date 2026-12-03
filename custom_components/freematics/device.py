@@ -50,7 +50,7 @@ class Position:
 
 @dataclass
 class TripSummary:
-    """A trip worked out from its records: every point the dongle sent."""
+    """A trip's totals: the dongle's own, or what its records add up to."""
 
     distance_km: float
     duration_min: float
@@ -81,15 +81,29 @@ class Trip:
         self.latitude, self.longitude = record.latitude, record.longitude
         self.max_speed_kmh = max(self.max_speed_kmh, record.speed_kmh or 0)
 
-    def summary(self, end: int) -> TripSummary:
-        """The trip, ending at end (Unix time)."""
+    def summary(
+        self,
+        end: int,
+        distance_m: float | None = None,
+        max_speed_kmh: int | None = None,
+    ) -> TripSummary:
+        """The trip, ending at end (Unix time).
+
+        The dongle's own totals, from every GPS fix, replace what the records
+        received add up to (only the start and stop, when it sends no fixes
+        while driving).
+        """
         seconds = max(0, end - self.start)
+        if distance_m is None:
+            distance_m = self.distance_m
+        if max_speed_kmh is None:
+            max_speed_kmh = self.max_speed_kmh
         return TripSummary(
-            distance_km=round(self.distance_m / 1000, 2),
+            distance_km=round(distance_m / 1000, 2),
             duration_min=round(seconds / 60, 1),
-            max_speed_kmh=self.max_speed_kmh,
+            max_speed_kmh=max_speed_kmh,
             average_speed_kmh=(
-                round(self.distance_m / seconds * 3.6, 1) if seconds else None
+                round(distance_m / seconds * 3.6, 1) if seconds else None
             ),
         )
 
@@ -464,7 +478,9 @@ class FreematicsDevice:
             data: dict[str, Any] = {}
             if self.trip is not None:
                 self.trip.add(record)
-                self.last_trip = self.trip.summary(record.time)
+                self.last_trip = self.trip.summary(
+                    record.time, record.trip_distance_m, record.trip_max_speed_kmh
+                )
                 data = asdict(self.last_trip)
             self.trip = None
             events.append(self._event(EVENT_TRIP_STOPPED, when, record, data))
