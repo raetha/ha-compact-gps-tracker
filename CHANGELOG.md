@@ -25,6 +25,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 
 ### Internal
 
+- The README's setup points at the dongle's single example config (`examples/car.yaml`), which replaced the separate Traccar and Home Assistant examples.
 - The quality scale check reads Home Assistant's rule list through GitHub's API with the workflow's token in CI (the raw file is rate-limited on shared runners) and retries a rate limit or outage twice, as ha-dockhand's does.
 - The README suggests the places integration for street addresses.
 - The README covers installation (from the Marketplace or by hand), supported devices, how entities update, known limitations, removal, and how to leave test builds.
