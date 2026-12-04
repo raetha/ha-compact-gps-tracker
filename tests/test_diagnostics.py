@@ -12,7 +12,7 @@ from custom_components.freematics.diagnostics import (
 )
 
 from .encode import batch
-from .test_init import URL, trip
+from .test_init import URL, T, trip
 
 
 async def test_diagnostics(
@@ -34,3 +34,8 @@ async def test_diagnostics(
     assert last["size"] > 0 and last["delay_s"] is not None
     assert data["battery_v"] == 14.1 and data["position_time"] is not None
     assert "latitude" not in str(data)
+    assert data["mac"] is None
+    hello = {"kind": "heartbeat", "time": T + 3600, "mac": "7c:9e:bd:fa:85:0c"}
+    await client.post(URL, data=base64.b64encode(batch([hello], sequence=43)))
+    data = await async_get_config_entry_diagnostics(hass, loaded)
+    assert data["mac"] == "**REDACTED**" and "85:0c" not in str(data)

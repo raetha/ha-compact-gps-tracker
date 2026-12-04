@@ -24,7 +24,8 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
     """Encode records: dicts with kind, time and optionally lat, lon, speed,
     course, sats, hdop (x10), alt, battery (volts), and the extras temperature
     (deg C), signal (dBm), impact (g), next_report (minutes), model and
-    firmware (text), trip_distance (m) and trip_max_speed (km/h)."""
+    firmware (text), trip_distance (m) and trip_max_speed (km/h), mac
+    (aa:bb:cc:dd:ee:ff)."""
     base = records[0]["time"] if records else 0
     out = bytearray([1]) + sequence.to_bytes(2, "little") + base.to_bytes(4, "little")
     time, lat, lon, alt = base, 0, 0, 0
@@ -77,6 +78,9 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
                 text = r[key].encode()
                 extras += bytes([tag, len(text)]) + text
                 count += 1
+        if "mac" in r:
+            extras += bytes([0xC9, 6]) + bytes.fromhex(r["mac"].replace(":", ""))
+            count += 1
         if count:
             flags |= 0x20
             body += bytes([count]) + extras

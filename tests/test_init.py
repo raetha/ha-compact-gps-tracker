@@ -437,6 +437,7 @@ async def test_the_dongle_names_its_model_and_firmware(
         "time": T,
         "model": "ONE+ Model B",
         "firmware": "0.1.0+ff6a429",
+        "mac": "7C:9E:BD:FA:85:0C",
     }
     await post(hass_client_no_auth, batch([hello]))
     await hass.async_block_till_done()
@@ -444,6 +445,9 @@ async def test_the_dongle_names_its_model_and_firmware(
         (DOMAIN, loaded.entry_id), loaded.entry_id
     )
     assert (device.model, device.sw_version) == ("ONE+ Model B", "0.1.0+ff6a429")
+    # The MAC address is the connection that links it with the ESPHome device.
+    mac = (dr.CONNECTION_NETWORK_MAC, "7c:9e:bd:fa:85:0c")
+    assert device.connections == {mac}
     # Kept across restarts, and set at setup.
     await hass.config_entries.async_reload(loaded.entry_id)
     await hass.async_block_till_done()
@@ -451,6 +455,7 @@ async def test_the_dongle_names_its_model_and_firmware(
         (DOMAIN, loaded.entry_id), loaded.entry_id
     )
     assert (device.model, device.sw_version) == ("ONE+ Model B", "0.1.0+ff6a429")
+    assert device.connections == {mac}
     # The same again changes nothing.
     await post(hass_client_no_auth, batch([{**hello, "time": T + 60}], sequence=2))
     await hass.async_block_till_done()

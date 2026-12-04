@@ -7,7 +7,7 @@ A Home Assistant integration for Freematics ONE+ GPS dongles running [ESPHome fo
 - a device tracker, with an accuracy estimated from the satellite fix;
 - speed, heading, altitude, battery voltage and temperature sensors, and satellites, HDOP, cellular signal and last report as diagnostics;
 - a moving sensor, on from a trip's start to its stop; a live tracking sensor, connected while a trip's batches keep arriving (off when parked, and when a trip's reports stop: out of coverage or unplugged); and a next-report-due time: the dongle is overdue once it has passed with no newer last report (awake, it reports at least every 15 minutes; before sleeping it says when it will report next), for an automation that warns of a dongle gone quiet;
-- the dongle's model and firmware version on its device, as the dongle reports them once per boot;
+- the dongle's model, firmware version and MAC address on its device, as the dongle reports them once per boot (the MAC address links it with the dongle's ESPHome device, if that one is added too);
 - a trip event entity (trip started, trip stopped) to automate on, the stop carrying the trip's distance, duration, top and average speed, which also show as last-trip sensors (a trip whose stop never arrives, because the dongle restarted on the way, ends at its last point with `stop_missed: true`);
 - an impact event entity, fired when the dongle's motion sensor measures a jolt beyond its threshold (4 g by default), with the peak and where it happened: an automation can tell the family or call for help.
 

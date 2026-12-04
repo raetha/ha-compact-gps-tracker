@@ -14,7 +14,7 @@ VERSION = 1
 KINDS = ("fix", "start", "stop", "heartbeat")
 POSITION, ALTITUDE, BATTERY, EXTRAS = 0x04, 0x08, 0x10, 0x20
 TEMPERATURE, SIGNAL, IMPACT, NEXT_REPORT, MODEL, FIRMWARE = 1, 2, 3, 4, 5, 6
-TRIP_DISTANCE, TRIP_MAX_SPEED = 7, 8
+TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
 
 
 class CompactError(ValueError):
@@ -41,6 +41,7 @@ class Record:
     firmware: str | None = None  # its firmware version, once per boot
     trip_distance_m: int | None = None  # a trip's stop: its distance, every fix
     trip_max_speed_kmh: int | None = None  # and its top speed
+    mac: str | None = None  # its MAC address (aa:bb:cc:dd:ee:ff), once per boot
 
 
 def _varint(data: bytes, pos: int) -> tuple[int, int]:
@@ -94,6 +95,8 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.trip_distance_m = int.from_bytes(value, "little")
             case 8 if size == 1:
                 rec.trip_max_speed_kmh = value[0]
+            case 9 if len(value) == 6:
+                rec.mac = ":".join(f"{b:02x}" for b in value)
             # Others are newer than this reader: skipped.
     return pos
 
