@@ -31,6 +31,7 @@ class FreematicsEntity(Entity):
             manufacturer="Freematics",
             model=self.device.model or DEFAULT_MODEL,
             sw_version=self.device.firmware,
+            connections=self.device.connections(),
         )
 
     @property

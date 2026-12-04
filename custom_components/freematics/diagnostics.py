@@ -11,6 +11,8 @@ from homeassistant.core import HomeAssistant
 from . import FreematicsConfigEntry
 from .const import CONF_WEBHOOK_ID
 
+REDACTED = "**REDACTED**"
+
 
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: FreematicsConfigEntry
@@ -40,6 +42,7 @@ async def async_get_config_entry_diagnostics(
         "last_report": device.last_report.isoformat() if device.last_report else None,
         "model": device.model,
         "firmware": device.firmware,
+        "mac": REDACTED if device.mac else None,
         "moving": device.moving,
         "has_position": device.position is not None,
         "position_time": (

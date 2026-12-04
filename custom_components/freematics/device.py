@@ -169,6 +169,9 @@ class FreematicsDevice:
         # What the dongle says it is, once per boot
         self.model: str | None = None
         self.firmware: str | None = None
+        # Its MAC address: the connection that links this device with the
+        # ESPHome integration's device for the same dongle
+        self.mac: str | None = None
         self.trip: Trip | None = None
         self.last_trip: TripSummary | None = None
         self.batches = 0
@@ -281,6 +284,7 @@ class FreematicsDevice:
         self.sleeping_until = data.get("sleeping_until")
         self.model = data.get("model")
         self.firmware = data.get("firmware")
+        self.mac = data.get("mac")
         if (trip := data.get("trip")) is not None:
             self.trip = Trip(**trip)
         if (last_trip := data.get("last_trip")) is not None:
@@ -301,6 +305,7 @@ class FreematicsDevice:
             "sleeping_until": self.sleeping_until,
             "model": self.model,
             "firmware": self.firmware,
+            "mac": self.mac,
             "trip": asdict(self.trip) if self.trip else None,
             "last_trip": asdict(self.last_trip) if self.last_trip else None,
         }
@@ -407,6 +412,9 @@ class FreematicsDevice:
             if record.firmware is not None and record.firmware != self.firmware:
                 self.firmware = record.firmware
                 identity_changed = True
+            if record.mac is not None and record.mac != self.mac:
+                self.mac = record.mac
+                identity_changed = True
             # Only the newest record says whether the dongle is asleep now.
             self.sleeping_until = (
                 record.time + record.next_report_min * 60
@@ -494,7 +502,8 @@ class FreematicsDevice:
                 self.trip.add(record)
 
     def _update_device_registry(self) -> None:
-        """Show the model and firmware the dongle reported on its device."""
+        """Show the model, firmware and MAC address the dongle reported on its
+        device; the MAC address links it with the ESPHome device."""
         registry = dr.async_get(self._hass)
         if device := registry.async_get_device_by_identifier(
             (DOMAIN, self._entry_id), self._entry_id
@@ -503,7 +512,14 @@ class FreematicsDevice:
                 device.id,
                 model=self.model or DEFAULT_MODEL,
                 sw_version=self.firmware,
+                new_connections=self.connections(),
             )
+
+    def connections(self) -> set[tuple[str, str]]:
+        """The device registry connections: its MAC address, once reported."""
+        if self.mac is None:
+            return set()
+        return {(dr.CONNECTION_NETWORK_MAC, dr.format_mac(self.mac))}
 
     def _end_trip_without_stop(self, events: list[DeviceEvent]) -> None:
         """End a trip whose stop never came, at its last record.
