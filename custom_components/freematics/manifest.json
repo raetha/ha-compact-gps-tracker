@@ -9,6 +9,8 @@
   ],
   "config_flow": true,
   "dependencies": [
+    "http",
+    "persistent_notification",
     "webhook"
   ],
   "documentation": "https://github.com/raetha/ha-freematics",

@@ -99,6 +99,14 @@
       "next_report": {
         "name": "Next report due"
       }
+    },
+    "switch": {
+      "keep_awake": {
+        "name": "Request stay awake (timed)"
+      },
+      "upload_log": {
+        "name": "Request log upload"
+      }
     }
   }
 }

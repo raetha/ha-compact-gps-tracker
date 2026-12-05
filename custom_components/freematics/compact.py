@@ -1,4 +1,5 @@
-"""The compact batches the dongles post to the webhook, as base64 text.
+"""The compact batches the dongles post to the webhook, as base64 text, and
+the log chunks they upload when asked.
 
 The encoder is components/tracker_uplink/compact.h in raetha/esphome-freematics,
 whose tests carry a copy of this decoder: keep the two the same.
@@ -17,8 +18,23 @@ TEMPERATURE, SIGNAL, IMPACT, NEXT_REPORT, MODEL, FIRMWARE = 1, 2, 3, 4, 5, 6
 TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
 
 
+LOG_CHUNK = 2  # a log chunk's first byte (a batch's is its version)
+LOG_HEADER = 10
+
+
 class CompactError(ValueError):
-    """A batch that isn't a valid compact batch."""
+    """A body that isn't a valid batch or log chunk."""
+
+
+@dataclass
+class LogChunk:
+    """Part of a log file the dongle uploads: file 0 is its current one, 1
+    the one before; size is the file's size when the upload began."""
+
+    file: int
+    offset: int
+    size: int
+    data: bytes
 
 
 @dataclass
@@ -145,11 +161,25 @@ def decode(data: bytes) -> tuple[int, list[Record]]:
     return sequence, records
 
 
-def decode_body(body: bytes) -> tuple[int, list[Record]]:
-    """A webhook body: a batch as base64 text (Home Assistant Cloud relays bodies
-    as UTF-8 text, which binary wouldn't survive)."""
+def decode_log_chunk(data: bytes) -> LogChunk:
+    """A log chunk: kind, file, offset (uint32 LE), size (uint32 LE), data."""
+    if len(data) < LOG_HEADER or data[0] != LOG_CHUNK or data[1] > 1:
+        raise CompactError("not a log chunk")
+    return LogChunk(
+        file=data[1],
+        offset=int.from_bytes(data[2:6], "little"),
+        size=int.from_bytes(data[6:10], "little"),
+        data=data[LOG_HEADER:],
+    )
+
+
+def decode_body(body: bytes) -> tuple[int, list[Record]] | LogChunk:
+    """A webhook body: a batch or a log chunk as base64 text (Home Assistant
+    Cloud relays bodies as UTF-8 text, which binary wouldn't survive)."""
     try:
         data = base64.b64decode(body, validate=True)
     except (binascii.Error, ValueError) as err:
         raise CompactError("not base64") from err
+    if data[:1] == bytes([LOG_CHUNK]):
+        return decode_log_chunk(data)
     return decode(data)
