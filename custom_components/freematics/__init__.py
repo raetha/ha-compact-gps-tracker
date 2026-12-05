@@ -11,9 +11,10 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_entry_flow
 
-from .compact import CompactError, decode_body
+from .compact import CompactError, LogChunk, decode_body
 from .const import CONF_WEBHOOK_ID, DOMAIN, MAX_BODY
 from .device import FreematicsDevice
+from .logs import LogStore, async_register_view
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -28,6 +29,14 @@ PLATFORMS = [
 type FreematicsConfigEntry = ConfigEntry[FreematicsDevice]
 
 
+def _answer(device: FreematicsDevice, status: int = 200) -> web.Response:
+    # The answer costs the dongle data: empty unless a request waits (a
+    # letter each).
+    if status == 200 and (answer := device.async_answer()):
+        return web.Response(status=200, text=answer)
+    return web.Response(status=status)
+
+
 async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -> bool:
     """Set up a dongle: restore its state and listen on its webhook."""
     device = FreematicsDevice(hass, entry.entry_id, entry.title)
@@ -35,6 +44,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
     entry.runtime_data = device
     device.async_start()
     entry.async_on_unload(device.async_stop)
+    logs = LogStore(hass, entry.entry_id, entry.title, device)
+    async_register_view(hass)
+    await logs.async_start()
+    entry.async_on_unload(logs.async_stop)
 
     async def handle_webhook(
         hass: HomeAssistant, webhook_id: str, request: web.Request
@@ -43,16 +56,15 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
         if len(body) > MAX_BODY:
             return web.Response(status=413)
         try:
-            sequence, records = decode_body(body)
+            decoded = decode_body(body)
         except CompactError as err:
             _LOGGER.warning("%s sent a batch that can't be read: %s", entry.title, err)
             return web.Response(status=400)
+        if isinstance(decoded, LogChunk):
+            return _answer(device, await logs.async_chunk(decoded))
+        sequence, records = decoded
         device.async_apply(sequence, records, len(body))
-        # The answer costs the dongle data: empty unless a request waits (a
-        # letter each).
-        if answer := device.async_answer():
-            return web.Response(status=200, text=answer)
-        return web.Response(status=200)
+        return _answer(device)
 
     webhook.async_register(
         hass,
@@ -80,4 +92,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) 
 async def async_remove_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -> None:
     """Delete the cloud webhook and the stored state."""
     await config_entry_flow.webhook_async_remove_entry(hass, entry)
-    await FreematicsDevice(hass, entry.entry_id).async_remove()
+    device = FreematicsDevice(hass, entry.entry_id)
+    await device.async_remove()
+    await LogStore(hass, entry.entry_id, entry.title, device).async_remove()

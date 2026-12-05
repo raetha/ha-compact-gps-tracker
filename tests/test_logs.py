@@ -1,0 +1,212 @@
+"""The log the dongle uploads when asked: stored per dongle, linked in a
+notification, served behind the login, and deleted a day later."""
+
+from __future__ import annotations
+
+import base64
+import os
+import time
+from datetime import timedelta
+from pathlib import Path
+from unittest.mock import patch
+
+from homeassistant.const import ATTR_ENTITY_ID
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
+
+from custom_components.freematics.const import CONF_CLOUDHOOK, CONF_WEBHOOK_ID, DOMAIN
+
+from .conftest import WEBHOOK_ID
+from .encode import batch
+from .test_init import trip
+
+URL = f"/api/webhook/{WEBHOOK_ID}"
+UPLOAD = "switch.volvo_request_log_upload"
+
+
+def chunk(file: int, offset: int, size: int, data: bytes) -> bytes:
+    header = (
+        bytes([2, file]) + offset.to_bytes(4, "little") + size.to_bytes(4, "little")
+    )
+    return base64.b64encode(header + data)
+
+
+async def post(client, body: bytes) -> tuple[int, str]:
+    response = await client.post(URL, data=body)
+    return response.status, await response.text()
+
+
+async def request_upload(hass: HomeAssistant) -> None:
+    await hass.services.async_call(
+        "switch", "turn_on", {ATTR_ENTITY_ID: UPLOAD}, blocking=True
+    )
+
+
+def folder(hass: HomeAssistant, entry: MockConfigEntry) -> Path:
+    return Path(hass.config.path(DOMAIN, entry.entry_id))
+
+
+async def upload(
+    client, old: bytes, new: bytes, step: int = 4
+) -> list[tuple[int, str]]:
+    """The dongle's upload: the previous file, then the current one."""
+    answers = []
+    for file, data in ((1, old), (0, new)):
+        if not data:
+            answers.append(await post(client, chunk(file, 0, 0, b"")))
+        for offset in range(0, len(data), step):
+            answers.append(
+                await post(
+                    client, chunk(file, offset, len(data), data[offset : offset + step])
+                )
+            )
+    return answers
+
+
+async def test_an_upload_lands_and_is_linked(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, hass_client
+) -> None:
+    client = await hass_client_no_auth()
+    # Asked for: every answer carries L until the log is here.
+    await request_upload(hass)
+    assert await post(client, base64.b64encode(batch(trip()))) == (200, "L")
+    with patch(
+        "homeassistant.components.persistent_notification.async_create"
+    ) as notify:
+        answers = await upload(client, b"older lines\n", b"newest lines\n")
+        await hass.async_block_till_done()
+    assert answers[:-1] == [(200, "L")] * (len(answers) - 1)
+    assert answers[-1] == (200, "")
+    assert hass.states.get(UPLOAD).state == "off"
+    files = folder(hass, loaded)
+    assert (files / "esphome.log.1").read_bytes() == b"older lines\n"
+    assert (files / "esphome.log").read_bytes() == b"newest lines\n"
+    assert not list(files.glob("*.part"))
+    message = notify.call_args.args[1]
+    assert (
+        notify.call_args.kwargs["notification_id"] == f"{DOMAIN}_log_{loaded.entry_id}"
+    )
+    assert notify.call_args.kwargs["title"] == "Volvo: log uploaded"
+    # The links work without a login while signed...
+    link = message.split("[esphome.log](")[1].split(")")[0]
+    assert "authSig=" in link
+    response = await client.get(link)
+    assert response.status == 200
+    assert await response.read() == b"newest lines\n"
+    assert 'filename="volvo-esphome.log"' in response.headers["Content-Disposition"]
+    # ...and otherwise only with one.
+    path = f"/api/freematics/{loaded.entry_id}/esphome.log.1"
+    assert (await client.get(path)).status == 401
+    authed = await hass_client()
+    assert await (await authed.get(path)).read() == b"older lines\n"
+    for bad in (
+        f"/api/freematics/{loaded.entry_id}/secrets.yaml",
+        "/api/freematics/not-an-entry/esphome.log",
+    ):
+        assert (await authed.get(bad)).status == 404
+
+
+async def test_the_log_is_deleted_a_day_later(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    with patch(
+        "homeassistant.components.persistent_notification.async_dismiss"
+    ) as dismiss:
+        # Only a current file: none is kept for the empty previous one.
+        await upload(client, b"", b"lines\n")
+        files = folder(hass, loaded)
+        assert [p.name for p in files.iterdir()] == ["esphome.log"]
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(hours=24, seconds=1))
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert not (files / "esphome.log").exists()
+    dismiss.assert_called_with(hass, f"{DOMAIN}_log_{loaded.entry_id}")
+    authed = await client.get(f"/api/freematics/{loaded.entry_id}/esphome.log")
+    assert authed.status == 401
+
+
+async def test_the_view_says_when_a_file_is_gone(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client
+) -> None:
+    client = await hass_client()
+    response = await client.get(f"/api/freematics/{loaded.entry_id}/esphome.log")
+    assert response.status == 404
+
+
+async def test_chunks_out_of_turn(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    # Not asked for (or withdrawn): taken as nothing, and the answer says so.
+    assert await post(client, chunk(1, 0, 4, b"abcd")) == (200, "")
+    await request_upload(hass)
+    assert await post(client, chunk(1, 0, 12, b"abcd")) == (200, "L")
+    assert await post(client, chunk(1, 4, 12, b"efgh")) == (200, "L")
+    # Sent again because the dongle missed the answer: fine.
+    assert await post(client, chunk(1, 4, 12, b"efgh")) == (200, "L")
+    # Home Assistant didn't get the one before (or restarted): start over.
+    assert await post(client, chunk(0, 0, 8, b"abcd")) == (409, "")
+    assert await post(client, chunk(1, 10, 12, b"ab")) == (409, "")
+    # Can't be right
+    assert await post(client, chunk(1, 10, 12, b"abcd")) == (400, "")
+    assert await post(client, chunk(1, 0, 32 * 1024 * 1024, b"")) == (400, "")
+    assert await post(client, base64.b64encode(bytes([2, 7]) + bytes(8))) == (400, "")
+    assert hass.states.get(UPLOAD).state == "on"
+
+
+async def test_a_new_upload_starts_over(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    await post(client, chunk(1, 0, 8, b"abcd"))
+    # The dongle restarted mid-upload: it begins again from the first file.
+    await upload(client, b"12345678", b"x")
+    files = folder(hass, loaded)
+    assert (files / "esphome.log.1").read_bytes() == b"12345678"
+
+
+async def test_a_kept_log_after_a_restart(hass: HomeAssistant, hass_storage) -> None:
+    from homeassistant.setup import async_setup_component
+
+    await async_setup_component(hass, "http", {})
+    entries = []
+    for title, hook in (("Volvo", "a" * 16), ("Subaru", "b" * 16)):
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            title=title,
+            data={CONF_WEBHOOK_ID: hook, CONF_CLOUDHOOK: False},
+        )
+        entry.add_to_hass(hass)
+        entries.append(entry)
+    volvo, subaru = (folder(hass, e) for e in entries)
+    # A fresh log, an unfinished upload, and a log past its day: each dongle
+    # has a folder of its own.
+    volvo.mkdir(parents=True)
+    (volvo / "esphome.log").write_text("fresh\n")
+    (volvo / "esphome.log.part").write_text("half")
+    subaru.mkdir(parents=True)
+    (subaru / "esphome.log").write_text("old\n")
+    old = time.time() - 25 * 3600
+    os.utime(subaru / "esphome.log", (old, old))
+    with patch(
+        "homeassistant.components.persistent_notification.async_create"
+    ) as notify:
+        # Setting one up sets up every entry of the domain.
+        assert await hass.config_entries.async_setup(entries[0].entry_id)
+        await hass.async_block_till_done()
+    assert (volvo / "esphome.log").exists()
+    assert not (volvo / "esphome.log.part").exists()
+    assert not (subaru / "esphome.log").exists()
+    assert notify.call_count == 1
+    assert notify.call_args.kwargs["title"] == "Volvo: log uploaded"
+    # Deleting the dongle deletes its folder.
+    await hass.config_entries.async_remove(entries[0].entry_id)
+    await hass.async_block_till_done()
+    assert not volvo.exists()
+    assert subaru.exists()

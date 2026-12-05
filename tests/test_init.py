@@ -246,6 +246,7 @@ async def test_entities_have_stable_ids(
             "last_report",
             "next_report",
             "keep_awake",
+            "upload_log",
         )
     }
 

@@ -16,7 +16,7 @@ from .encode import batch
 from .test_init import T, trip
 
 URL = f"/api/webhook/{WEBHOOK_ID}"
-KEEP_AWAKE = "switch.volvo_keep_awake"
+KEEP_AWAKE = "switch.volvo_request_stay_awake_timed"
 
 
 async def answer(hass_client_no_auth, records) -> tuple[int, str]:

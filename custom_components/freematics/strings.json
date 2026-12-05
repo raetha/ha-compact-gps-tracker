@@ -102,7 +102,10 @@
     },
     "switch": {
       "keep_awake": {
-        "name": "Keep awake"
+        "name": "Request stay awake (timed)"
+      },
+      "upload_log": {
+        "name": "Request log upload"
       }
     }
   }
