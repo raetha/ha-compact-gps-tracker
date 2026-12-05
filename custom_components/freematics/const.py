@@ -9,7 +9,8 @@ DOMAIN: Final = "freematics"
 CONF_WEBHOOK_ID: Final = "webhook_id"
 CONF_CLOUDHOOK: Final = "cloudhook"
 
-# A dongle's largest batch is about 1.4 KB as base64; anything far bigger isn't one.
+# A dongle's largest batch is about 1.4 KB as base64, a log chunk about 5.5 KB;
+# anything far bigger is neither.
 MAX_BODY: Final = 8192
 
 # HDOP times the error of one satellite range (about 5 m for a consumer
@@ -34,3 +35,11 @@ LIVE_WINDOW: Final = 10 * 60  # seconds
 # entities go unavailable until it reports again.
 UNAVAILABLE_AFTER: Final = 24 * 3600  # seconds past the next report due
 DEFAULT_MODEL: Final = "ONE+"  # until the dongle says which
+
+# Requests waiting for the dongle: each a letter in the answer to its next
+# batch (the answer is empty when none waits). The dongle can't be reached
+# otherwise: it posts, Home Assistant answers.
+# Stay awake a while (the dongle's timed Stay awake switch): sent once
+REQUEST_KEEP_AWAKE: Final = "A"
+# Upload the log (over Wi-Fi): sent with every answer until the log is here
+REQUEST_UPLOAD_LOG: Final = "L"

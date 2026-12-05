@@ -25,6 +25,7 @@ from .const import (
     EVENT_TRIP_STARTED,
     EVENT_TRIP_STOPPED,
     LIVE_WINDOW,
+    REQUEST_KEEP_AWAKE,
     SLEEP_GRACE,
     UNAVAILABLE_AFTER,
 )
@@ -181,6 +182,8 @@ class FreematicsDevice:
         self.sequence_gaps = 0
         self.kinds: Counter[str] = Counter()
         self.last_batch: BatchInfo | None = None
+        # Requests waiting for the dongle's next batch (const.py: REQUEST_*)
+        self.requests: set[str] = set()
         self._unsaved = False
         self._update_listeners: set[CALLBACK_TYPE] = set()
         self._event_listeners: set[Callable[[DeviceEvent], None]] = set()
@@ -289,6 +292,7 @@ class FreematicsDevice:
             self.trip = Trip(**trip)
         if (last_trip := data.get("last_trip")) is not None:
             self.last_trip = TripSummary(**last_trip)
+        self.requests = set(data.get("requests", []))
 
     def _data_to_save(self) -> dict[str, Any]:
         return {
@@ -308,6 +312,7 @@ class FreematicsDevice:
             "mac": self.mac,
             "trip": asdict(self.trip) if self.trip else None,
             "last_trip": asdict(self.last_trip) if self.last_trip else None,
+            "requests": sorted(self.requests),
         }
 
     @callback
@@ -324,6 +329,44 @@ class FreematicsDevice:
         the remover."""
         self._event_listeners.add(listener)
         return lambda: self._event_listeners.discard(listener)
+
+    @callback
+    def async_set_request(self, request: str, waiting: bool) -> None:
+        """Make a request wait for the dongle's next batch, or withdraw it."""
+        if (request in self.requests) == waiting:
+            return
+        if waiting:
+            self.requests.add(request)
+        else:
+            self.requests.discard(request)
+        _LOGGER.debug(
+            "%s: request %s %s",
+            self._name,
+            request,
+            "waits for the next batch" if waiting else "withdrawn",
+        )
+        self._changed()
+
+    @callback
+    def async_answer(self) -> str:
+        """The answer to a batch just taken: the requests waiting, as letters.
+
+        A request to stay awake is sent once: the dongle acts on the answer
+        it gets (one it missed sends the batch again, without the request).
+        """
+        answer = "".join(sorted(self.requests))
+        if REQUEST_KEEP_AWAKE in self.requests:
+            self.requests.discard(REQUEST_KEEP_AWAKE)
+            _LOGGER.info("%s was asked to stay awake", self._name)
+            self._changed()
+        return answer
+
+    @callback
+    def _changed(self) -> None:
+        self._unsaved = True
+        self._store.async_delay_save(self._data_to_save, SAVE_DELAY)
+        for update in list(self._update_listeners):
+            update()
 
     @callback
     def async_apply(self, sequence: int, records: list[Record], size: int = 0) -> int:

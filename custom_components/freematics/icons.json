@@ -58,6 +58,14 @@
       "next_report": {
         "default": "mdi:clock-alert-outline"
       }
+    },
+    "switch": {
+      "keep_awake": {
+        "default": "mdi:sleep-off"
+      },
+      "upload_log": {
+        "default": "mdi:file-upload-outline"
+      }
     }
   }
 }
