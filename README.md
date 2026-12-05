@@ -9,6 +9,7 @@ A Home Assistant integration for Freematics ONE+ GPS dongles running [ESPHome fo
 - a moving sensor, on from a trip's start to its stop; a live tracking sensor, connected while a trip's batches keep arriving (off when parked, and when a trip's reports stop: out of coverage or unplugged); and a next-report-due time: the dongle is overdue once it has passed with no newer last report (awake, it reports at least every 15 minutes; before sleeping it says when it will report next), for an automation that warns of a dongle gone quiet;
 - the dongle's model, firmware version and MAC address on its device, as the dongle reports them once per boot (the MAC address links it with the dongle's ESPHome device, if that one is added too);
 - a trip event entity (trip started, trip stopped) to automate on, the stop carrying the trip's distance, duration, top and average speed, which also show as last-trip sensors (a trip whose stop never arrives, because the dongle restarted on the way, ends at its last point with `stop_missed: true`);
+- a Keep awake switch: turned on, it waits for the dongle's next batch (even while the dongle sleeps), and the answer to that batch turns on the dongle's own Stay awake switch (30 minutes, for an update or the log from Device Builder on Wi-Fi); it turns itself off once sent, and turning it off before then withdraws it (needs the dongle's standby package);
 - an impact event entity, fired when the dongle's motion sensor measures a jolt beyond its threshold (4 g by default), with the peak and where it happened: an automation can tell the family or call for help.
 
 No Traccar server is needed, and it uses little cellular data: a record is about 11 bytes (15 as the base64 text that goes over the air), sent in batches every 5 minutes (the dongle's `ha_send_interval`) and at once when a trip starts or stops. Home Assistant can't store back-dated positions, so records sent late (after a coverage gap) update the device to the newest one without a track history; for drive history and replay, run Traccar as well (the dongle can report to both).
@@ -64,7 +65,7 @@ A car out of coverage for a long drive fires it too; the dongle keeps what it re
 
 ## How it updates
 
-Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_send_interval`), at once when a trip starts or stops, one record every 15 minutes while parked and awake (`ha_heartbeat_interval`), and one before it sleeps saying when it will report next. Each batch moves every entity to the newest record in it.
+Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_send_interval`), at once when a trip starts or stops, one record every 15 minutes while parked and awake (`ha_heartbeat_interval`), and one before it sleeps saying when it will report next. Each batch moves every entity to the newest record in it. The answer to a batch is empty unless a request waits (Keep awake): a letter each.
 
 ## Known limitations
 

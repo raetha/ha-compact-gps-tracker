@@ -99,6 +99,11 @@
       "next_report": {
         "name": "Next report due"
       }
+    },
+    "switch": {
+      "keep_awake": {
+        "name": "Keep awake"
+      }
     }
   }
 }

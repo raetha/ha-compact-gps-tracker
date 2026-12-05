@@ -22,6 +22,7 @@ PLATFORMS = [
     Platform.DEVICE_TRACKER,
     Platform.EVENT,
     Platform.SENSOR,
+    Platform.SWITCH,
 ]
 
 type FreematicsConfigEntry = ConfigEntry[FreematicsDevice]
@@ -47,7 +48,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
             _LOGGER.warning("%s sent a batch that can't be read: %s", entry.title, err)
             return web.Response(status=400)
         device.async_apply(sequence, records, len(body))
-        # An empty answer: it's what the dongle pays for over the air.
+        # The answer costs the dongle data: empty unless a request waits (a
+        # letter each).
+        if answer := device.async_answer():
+            return web.Response(status=200, text=answer)
         return web.Response(status=200)
 
     webhook.async_register(
