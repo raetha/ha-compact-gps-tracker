@@ -130,6 +130,20 @@ async def test_the_log_is_deleted_a_day_later(
     assert authed.status == 401
 
 
+async def test_an_empty_log(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    with patch(
+        "homeassistant.components.persistent_notification.async_create"
+    ) as notify:
+        assert (await upload(client, b"", b""))[-1] == (200, "")
+    assert "were empty" in notify.call_args.args[1]
+    assert not list(folder(hass, loaded).iterdir())
+    assert hass.states.get(UPLOAD).state == "off"
+
+
 async def test_the_view_says_when_a_file_is_gone(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client
 ) -> None:
