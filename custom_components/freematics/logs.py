@@ -158,6 +158,15 @@ class LogStore:
         """A notification linking the files, until they're deleted."""
         expires = arrived + KEPT_FOR
         names = [n for n in LOG_FILES if (self.folder / n).is_file()]
+        if not names:
+            persistent_notification.async_create(
+                self._hass,
+                "The dongle's log files were empty (or it couldn't read their "
+                "size): nothing was kept.",
+                title=f"{self._name}: log uploaded",
+                notification_id=self._notification_id,
+            )
+            return
         links = " · ".join(
             f"[{name}]({self._link(name, expires - dt_util.utcnow())})"
             for name in names
@@ -165,7 +174,7 @@ class LogStore:
         local = dt_util.as_local(expires).strftime("%Y-%m-%d %H:%M")
         persistent_notification.async_create(
             self._hass,
-            f"{links or 'No log files'}\n\nThe files are deleted on {local}.",
+            f"{links}\n\nThe files are deleted on {local}.",
             title=f"{self._name}: log uploaded",
             notification_id=self._notification_id,
         )
