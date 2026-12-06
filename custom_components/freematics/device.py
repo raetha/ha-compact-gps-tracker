@@ -32,6 +32,21 @@ from .const import (
 
 _LOGGER = logging.getLogger(__name__)
 
+
+def freematics_id(mac: str) -> str:
+    """The 8-character device ID Freematics' own firmware (telelogger) shows
+    and reports, from the ESP32's factory MAC address (its genDeviceID()): the
+    last five bytes, five bits a character, with B, D, I and O replaced by W, X,
+    Y and Z. The dongle has no serial number of its own."""
+    seed = int.from_bytes(bytes.fromhex(mac.replace(":", ""))[1:6], "little")
+    out = []
+    for _ in range(8):
+        x, seed = seed & 0x1F, seed >> 5
+        char = str(x) if x < 10 else chr(ord("A") + x - 10)
+        out.append({"B": "W", "D": "X", "I": "Y", "O": "Z"}.get(char, char))
+    return "".join(out)
+
+
 STORAGE_VERSION = 1
 SAVE_DELAY = 30  # seconds: batches close together are written once
 
@@ -547,8 +562,9 @@ class FreematicsDevice:
                 self.trip.add(record)
 
     def _update_device_registry(self) -> None:
-        """Show the model, firmware and MAC address the dongle reported on its
-        device; the MAC address links it with the ESPHome device."""
+        """Show the model, firmware, MAC address and serial number the dongle
+        reported on its device; the MAC address links it with the ESPHome
+        device."""
         registry = dr.async_get(self._hass)
         if device := registry.async_get_device_by_identifier(
             (DOMAIN, self._entry_id), self._entry_id
@@ -557,6 +573,7 @@ class FreematicsDevice:
                 device.id,
                 model=self.model or DEFAULT_MODEL,
                 sw_version=self.firmware,
+                serial_number=freematics_id(self.mac) if self.mac else None,
                 new_connections=self.connections(),
             )
 
