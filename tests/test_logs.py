@@ -181,6 +181,24 @@ async def test_chunks_out_of_turn(
     assert "past its file's size" in stats["last_refusal"]
 
 
+async def test_through_home_assistant_cloud(
+    hass: HomeAssistant, loaded: MockConfigEntry
+) -> None:
+    # The cloud hands the body over as a MockRequest, whose `content` is a
+    # new reader each time it's read.
+    from homeassistant.components import webhook
+    from homeassistant.util.aiohttp import MockRequest
+
+    request = MockRequest(
+        content=base64.b64encode(batch(trip())),
+        method="POST",
+        mock_source="cloud",
+    )
+    response = await webhook.async_handle_webhook(hass, WEBHOOK_ID, request)
+    assert response.status == 200
+    assert loaded.runtime_data.batches == 1
+
+
 async def test_a_chunk_that_arrives_in_pieces(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
 ) -> None:
