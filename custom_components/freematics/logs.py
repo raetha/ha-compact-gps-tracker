@@ -4,6 +4,7 @@ behind Home Assistant's login, through links in a notification."""
 
 from __future__ import annotations
 
+import html
 import logging
 import shutil
 from datetime import datetime, timedelta
@@ -210,8 +211,13 @@ class LogStore:
                 notification_id=self._notification_id,
             )
             return
+        # HTML links with a target: Home Assistant's frontend handles a click
+        # on a plain link to its own origin as in-app navigation (to its
+        # dashboard), never reaching this view; with a target it lets the
+        # browser load it (is-navigation-click.ts).
         links = " · ".join(
-            f"[{name}]({self._link(name, expires - dt_util.utcnow())})"
+            f'<a href="{html.escape(self._link(name, expires - dt_util.utcnow()))}"'
+            f' target="_blank">{name}</a>'
             for name in names
         )
         local = dt_util.as_local(expires).strftime("%Y-%m-%d %H:%M")

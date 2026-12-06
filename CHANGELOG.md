@@ -10,6 +10,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 
 - Each dongle is added with a name and gets its own webhook: Home Assistant Cloud's address when you subscribe, otherwise Home Assistant's external HTTPS address; Reconfigure shows it again.
 - Requests for a dongle that can't be reached: each waits for the dongle's next batch, even while it sleeps, and goes in the answer (a byte each). Request stay awake (timed) turns on the dongle's own timed Stay awake switch (30 minutes by default) once the dongle is on Wi-Fi, and turns itself off once sent. Request log upload has the dongle send its SD card log over Wi-Fi (asked on cellular, it waits for Wi-Fi; at most the last 2 MB of each file); Home Assistant keeps it for a day in its own folder per dongle, links it in a notification for download behind its login, then deletes it.
+- The log notification's links download the files: they open in a new tab (a plain link to Home Assistant's own address was taken as in-app navigation, and landed on the dashboard).
 - The webhook takes bodies up to 16 KB (log chunks of 8 KB), whole whether they arrive in pieces or through Home Assistant Cloud.
 - A log upload goes on where it was after the dongle slept or lost Wi-Fi, rather than starting over (while Home Assistant hasn't restarted).
 - Diagnostics show the requests waiting and how log uploads went (chunks, bytes, sizes, refusals and why), and a refused chunk is logged as a warning.

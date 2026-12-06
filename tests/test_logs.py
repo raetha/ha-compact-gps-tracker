@@ -4,6 +4,7 @@ notification, served behind the login, and deleted a day later."""
 from __future__ import annotations
 
 import base64
+import html
 import os
 import time
 from datetime import timedelta
@@ -95,7 +96,9 @@ async def test_an_upload_lands_and_is_linked(
     )
     assert notify.call_args.kwargs["title"] == "Volvo: log uploaded"
     # The links work without a login while signed...
-    link = message.split("[esphome.log](")[1].split(")")[0]
+    # An HTML link with a target, so the frontend lets the browser load it.
+    link = html.unescape(message.split('<a href="')[1].split('"')[0])
+    assert 'target="_blank">esphome.log</a>' in message
     assert "authSig=" in link
     response = await client.get(link)
     assert response.status == 200
