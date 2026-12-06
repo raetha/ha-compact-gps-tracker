@@ -110,16 +110,28 @@ class LogStore:
         if REQUEST_UPLOAD_LOG not in self._device.requests:
             # Withdrawn: the answer no longer asks for it, so the dongle stops.
             return 200
+        stats = self._device.upload
         if chunk.size > MAX_FILE_SIZE or chunk.offset + len(chunk.data) > chunk.size:
-            return 400
+            return self._refuse(400, f"a chunk past its file's size ({chunk.size})")
         if chunk.file == 1 and chunk.offset == 0:
             self._file, self._received = 1, 0  # a new upload begins
+            stats["started"] = dt_util.utcnow().isoformat()
+            stats["sizes"] = [chunk.size, None]
+            _LOGGER.info("%s is uploading its log", self._name)
         if chunk.file != self._file or chunk.offset != self._received:
             if chunk.file == self._file and chunk.offset + len(chunk.data) == (
                 self._received
             ):
                 return 200  # sent again: the dongle missed our answer
-            return 409
+            return self._refuse(
+                409,
+                f"file {chunk.file} at {chunk.offset}, expecting file "
+                f"{self._file} at {self._received}",
+            )
+        stats["chunks"] = stats.get("chunks", 0) + 1
+        stats["bytes"] = stats.get("bytes", 0) + len(chunk.data)
+        if chunk.file == 0:
+            stats.setdefault("sizes", [None, None])[1] = chunk.size
         path = self.folder / LOG_FILES[chunk.file]
         await self._hass.async_add_executor_job(
             self._write, _part(path), chunk.offset == 0, chunk.data
@@ -131,11 +143,20 @@ class LogStore:
             self._file, self._received = 0, 0
             return 200
         self._file = None
+        stats["finished"] = dt_util.utcnow().isoformat()
         await self._hass.async_add_executor_job(self._finish)
         self._device.async_set_request(REQUEST_UPLOAD_LOG, False)
         _LOGGER.info("%s uploaded its log", self._name)
         self._announce(dt_util.utcnow())
         return 200
+
+    def _refuse(self, status: int, why: str) -> int:
+        stats = self._device.upload
+        refused = stats.setdefault("refused", {})
+        refused[str(status)] = refused.get(str(status), 0) + 1
+        stats["last_refusal"] = why
+        _LOGGER.warning("%s's log upload: refused %s (%s)", self._name, why, status)
+        return status
 
     def _write(self, part: Path, new: bool, data: bytes) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)

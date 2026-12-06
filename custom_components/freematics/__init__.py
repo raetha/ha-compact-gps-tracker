@@ -52,9 +52,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
     async def handle_webhook(
         hass: HomeAssistant, webhook_id: str, request: web.Request
     ) -> web.Response:
-        body = await request.content.read(MAX_BODY + 1)
-        if len(body) > MAX_BODY:
-            return web.Response(status=413)
+        # read(n) returns what has arrived so far: a log chunk (5.5 KB) can
+        # take more than one.
+        body = b""
+        while part := await request.content.read(MAX_BODY + 1 - len(body)):
+            body += part
+            if len(body) > MAX_BODY:
+                return web.Response(status=413)
         try:
             decoded = decode_body(body)
         except CompactError as err:
