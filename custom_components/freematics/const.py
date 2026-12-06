@@ -9,9 +9,9 @@ DOMAIN: Final = "freematics"
 CONF_WEBHOOK_ID: Final = "webhook_id"
 CONF_CLOUDHOOK: Final = "cloudhook"
 
-# A dongle's largest batch is about 1.4 KB as base64, a log chunk about 5.5 KB;
-# anything far bigger is neither.
-MAX_BODY: Final = 8192
+# A dongle's largest batch is about 1.4 KB as base64, a log chunk about 11 KB
+# (8 KB of log); anything far bigger is neither.
+MAX_BODY: Final = 16384
 
 # HDOP times the error of one satellite range (about 5 m for a consumer
 # receiver): the usual estimate of horizontal accuracy.
