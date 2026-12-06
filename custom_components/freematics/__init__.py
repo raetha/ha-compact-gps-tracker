@@ -52,10 +52,12 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
     async def handle_webhook(
         hass: HomeAssistant, webhook_id: str, request: web.Request
     ) -> web.Response:
-        # read(n) returns what has arrived so far: a log chunk (5.5 KB) can
-        # take more than one.
+        # read(n) returns what has arrived so far: a log chunk (11 KB) can
+        # take more than one. One reader: Home Assistant Cloud's request
+        # makes a new one, from the start, each time `content` is read.
+        reader = request.content
         body = b""
-        while part := await request.content.read(MAX_BODY + 1 - len(body)):
+        while part := await reader.read(MAX_BODY + 1 - len(body)):
             body += part
             if len(body) > MAX_BODY:
                 return web.Response(status=413)
