@@ -65,7 +65,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
             _LOGGER.warning("%s sent a batch that can't be read: %s", entry.title, err)
             return web.Response(status=400)
         if isinstance(decoded, LogChunk):
-            return _answer(device, await logs.async_chunk(decoded))
+            status, where = await logs.async_chunk(decoded)
+            if where:
+                return web.Response(status=status, text=where)
+            return _answer(device, status)
         sequence, records = decoded
         device.async_apply(sequence, records, len(body))
         return _answer(device)

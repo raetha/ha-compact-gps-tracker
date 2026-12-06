@@ -28,9 +28,12 @@ URL = f"/api/webhook/{WEBHOOK_ID}"
 UPLOAD = "switch.volvo_request_log_upload"
 
 
-def chunk(file: int, offset: int, size: int, data: bytes) -> bytes:
+def chunk(file: int, offset: int, size: int, data: bytes, fresh: bool = False) -> bytes:
+    flags = 0x80 if fresh else 0
     header = (
-        bytes([2, file]) + offset.to_bytes(4, "little") + size.to_bytes(4, "little")
+        bytes([2, file | flags])
+        + offset.to_bytes(4, "little")
+        + size.to_bytes(4, "little")
     )
     return base64.b64encode(header + data)
 
@@ -202,11 +205,42 @@ async def test_a_new_upload_starts_over(
 ) -> None:
     client = await hass_client_no_auth()
     await request_upload(hass)
-    await post(client, chunk(1, 0, 8, b"abcd"))
-    # The dongle restarted mid-upload: it begins again from the first file.
+    await post(client, chunk(1, 0, 12, b"abcd"))
+    # The first file changed (rotated): a new upload.
     await upload(client, b"12345678", b"x")
     files = folder(hass, loaded)
     assert (files / "esphome.log.1").read_bytes() == b"12345678"
+
+
+async def test_an_upload_goes_on_after_the_dongle_slept(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    assert await post(client, chunk(1, 0, 8, b"abcd")) == (200, "L")
+    # It woke and begins again: told where to go on.
+    assert await post(client, chunk(1, 0, 8, b"abcd")) == (409, "@1,4")
+    assert await post(client, chunk(1, 4, 8, b"efgh")) == (200, "L")
+    assert await post(client, chunk(0, 0, 6, b"ijk")) == (200, "L")
+    # Into the current file, which has grown since.
+    assert await post(client, chunk(1, 0, 8, b"abcd")) == (409, "@0,3")
+    assert await post(client, chunk(0, 3, 9, b"lmnopq")) == (200, "")
+    files = folder(hass, loaded)
+    assert (files / "esphome.log.1").read_bytes() == b"abcdefgh"
+    assert (files / "esphome.log").read_bytes() == b"ijklmnopq"
+    assert loaded.runtime_data.upload["resumed"] == 2
+
+
+async def test_a_fresh_upload_doesnt_go_on(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    assert await post(client, chunk(1, 0, 8, b"abcd")) == (200, "L")
+    # The dongle can't go on (its window of the file moved): from the start.
+    assert await post(client, chunk(1, 0, 8, b"ABCD", fresh=True)) == (200, "L")
+    assert await post(client, chunk(1, 4, 8, b"EFGH")) == (200, "L")
+    assert (folder(hass, loaded) / "esphome.log.1.part").read_bytes() == b"ABCDEFGH"
 
 
 async def test_a_kept_log_after_a_restart(hass: HomeAssistant, hass_storage) -> None:
