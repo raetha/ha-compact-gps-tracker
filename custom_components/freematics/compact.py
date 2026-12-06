@@ -20,6 +20,7 @@ TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
 
 LOG_CHUNK = 2  # a log chunk's first byte (a batch's is its version)
 LOG_HEADER = 10
+LOG_FRESH = 0x80  # in the file byte: an upload that starts over, not a resumed one
 
 
 class CompactError(ValueError):
@@ -29,12 +30,14 @@ class CompactError(ValueError):
 @dataclass
 class LogChunk:
     """Part of a log file the dongle uploads: file 0 is its current one, 1
-    the one before; size is the file's size when the upload began."""
+    the one before; size is the file's size when the upload began; fresh:
+    the dongle starts over rather than asking where to go on."""
 
     file: int
     offset: int
     size: int
     data: bytes
+    fresh: bool = False
 
 
 @dataclass
@@ -162,11 +165,13 @@ def decode(data: bytes) -> tuple[int, list[Record]]:
 
 
 def decode_log_chunk(data: bytes) -> LogChunk:
-    """A log chunk: kind, file, offset (uint32 LE), size (uint32 LE), data."""
-    if len(data) < LOG_HEADER or data[0] != LOG_CHUNK or data[1] > 1:
+    """A log chunk: kind, file (0x80: fresh), offset (uint32 LE), size
+    (uint32 LE), data."""
+    if len(data) < LOG_HEADER or data[0] != LOG_CHUNK or data[1] & 0x7F > 1:
         raise CompactError("not a log chunk")
     return LogChunk(
-        file=data[1],
+        file=data[1] & 0x7F,
+        fresh=bool(data[1] & LOG_FRESH),
         offset=int.from_bytes(data[2:6], "little"),
         size=int.from_bytes(data[6:10], "little"),
         data=data[LOG_HEADER:],

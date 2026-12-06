@@ -55,6 +55,7 @@ class LogStore:
         self.folder = Path(hass.config.path(DOMAIN, entry_id))
         self._file: int | None = None  # the file whose chunks are expected
         self._received = 0
+        self._size1 = 0  # the first file's size, in the upload under way
         self._unsub_expire: CALLBACK_TYPE | None = None
 
     @property
@@ -103,18 +104,39 @@ class LogStore:
         ]
         return dt_util.utc_from_timestamp(max(times)) if times else None
 
-    async def async_chunk(self, chunk: LogChunk) -> int:
-        """Take a chunk; returns the HTTP status for the dongle: 200, 400 for
-        one that can't be right, 409 for one out of turn (the dongle starts
-        over from the first file)."""
+    async def async_chunk(self, chunk: LogChunk) -> tuple[int, str]:
+        """Take a chunk; returns the HTTP status for the dongle and, with 409,
+        where to go on ("@<file>,<offset>"; none: start over).
+
+        200; 400 for one that can't be right; 409 for one out of turn. A
+        dongle that woke with an upload unfinished starts at the first file's
+        beginning without the fresh flag: if this upload of that file (same
+        size) is under way, the 409 tells it where to go on, so an upload
+        survives the dongle sleeping (the current file only grows).
+        """
         if REQUEST_UPLOAD_LOG not in self._device.requests:
             # Withdrawn: the answer no longer asks for it, so the dongle stops.
-            return 200
+            return 200, ""
         stats = self._device.upload
         if chunk.size > MAX_FILE_SIZE or chunk.offset + len(chunk.data) > chunk.size:
-            return self._refuse(400, f"a chunk past its file's size ({chunk.size})")
+            return self._refuse(400, f"a chunk past its file's size ({chunk.size})"), ""
         if chunk.file == 1 and chunk.offset == 0:
+            if (
+                not chunk.fresh
+                and self._file is not None
+                and chunk.size == self._size1
+                and (self._file == 0 or self._received > 0)
+            ):
+                stats["resumed"] = stats.get("resumed", 0) + 1
+                _LOGGER.info(
+                    "%s goes on with its log upload (file %s at %s)",
+                    self._name,
+                    self._file,
+                    self._received,
+                )
+                return 409, f"@{self._file},{self._received}"
             self._file, self._received = 1, 0  # a new upload begins
+            self._size1 = chunk.size
             stats["started"] = dt_util.utcnow().isoformat()
             stats["sizes"] = [chunk.size, None]
             _LOGGER.info("%s is uploading its log", self._name)
@@ -122,12 +144,12 @@ class LogStore:
             if chunk.file == self._file and chunk.offset + len(chunk.data) == (
                 self._received
             ):
-                return 200  # sent again: the dongle missed our answer
+                return 200, ""  # sent again: the dongle missed our answer
             return self._refuse(
                 409,
                 f"file {chunk.file} at {chunk.offset}, expecting file "
                 f"{self._file} at {self._received}",
-            )
+            ), ""
         stats["chunks"] = stats.get("chunks", 0) + 1
         stats["bytes"] = stats.get("bytes", 0) + len(chunk.data)
         if chunk.file == 0:
@@ -138,17 +160,17 @@ class LogStore:
         )
         self._received += len(chunk.data)
         if self._received < chunk.size:
-            return 200
+            return 200, ""
         if chunk.file == 1:
             self._file, self._received = 0, 0
-            return 200
+            return 200, ""
         self._file = None
         stats["finished"] = dt_util.utcnow().isoformat()
         await self._hass.async_add_executor_job(self._finish)
         self._device.async_set_request(REQUEST_UPLOAD_LOG, False)
         _LOGGER.info("%s uploaded its log", self._name)
         self._announce(dt_util.utcnow())
-        return 200
+        return 200, ""
 
     def _refuse(self, status: int, why: str) -> int:
         stats = self._device.upload
