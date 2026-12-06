@@ -184,6 +184,8 @@ class FreematicsDevice:
         self.last_batch: BatchInfo | None = None
         # Requests waiting for the dongle's next batch (const.py: REQUEST_*)
         self.requests: set[str] = set()
+        # How log uploads went since Home Assistant started (diagnostics)
+        self.upload: dict[str, Any] = {}
         self._unsaved = False
         self._update_listeners: set[CALLBACK_TYPE] = set()
         self._event_listeners: set[Callable[[DeviceEvent], None]] = set()

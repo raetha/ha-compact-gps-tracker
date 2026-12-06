@@ -171,6 +171,30 @@ async def test_chunks_out_of_turn(
     assert await post(client, chunk(1, 0, 32 * 1024 * 1024, b"")) == (400, "")
     assert await post(client, base64.b64encode(bytes([2, 7]) + bytes(8))) == (400, "")
     assert hass.states.get(UPLOAD).state == "on"
+    stats = loaded.runtime_data.upload
+    assert stats["refused"] == {"409": 2, "400": 2}
+    assert stats["chunks"] == 2
+    assert stats["bytes"] == 8
+    assert "past its file's size" in stats["last_refusal"]
+
+
+async def test_a_chunk_that_arrives_in_pieces(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    # Straight to Home Assistant (not through its cloud), a 5.5 KB body can
+    # arrive in more than one read.
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    data = bytes(range(256)) * 16
+    body = chunk(1, 0, len(data), data)
+
+    async def pieces():
+        for i in range(0, len(body), 1000):
+            yield body[i : i + 1000]
+
+    response = await client.post(URL, data=pieces())
+    assert response.status == 200
+    assert loaded.runtime_data.upload["bytes"] == len(data)
 
 
 async def test_a_new_upload_starts_over(

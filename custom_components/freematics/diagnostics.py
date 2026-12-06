@@ -56,4 +56,6 @@ async def async_get_config_entry_diagnostics(
         "available": device.available,
         "on_a_trip": device.trip is not None,
         "last_trip": asdict(device.last_trip) if device.last_trip else None,
+        "requests": sorted(device.requests),
+        "log_upload": device.upload,
     }
