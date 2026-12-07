@@ -31,7 +31,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 
 ### Changed
 
-- Log uploads take chunks up to 48 KB (64 KB as text): the dongle now streams 32 KB chunks from its card, four times fewer round trips through Home Assistant Cloud.
+- Log uploads take chunks up to 48 KB (64 KB as text), which the dongle now sends, streamed from its card: six times fewer round trips through Home Assistant Cloud than 8 KB chunks.
 
 ### Internal
 

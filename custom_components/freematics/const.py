@@ -9,9 +9,10 @@ DOMAIN: Final = "freematics"
 CONF_WEBHOOK_ID: Final = "webhook_id"
 CONF_CLOUDHOOK: Final = "cloudhook"
 
-# A dongle's largest batch is about 1.4 KB as base64, a log chunk up to about
-# 64 KB (48 KB of log; the dongle sends 32 KB, streamed from its card, and
-# halves it when this answers 413); anything bigger is neither.
+# A dongle's largest batch is about 1.4 KB as base64, a log chunk up to 64 KB
+# (48 KB of log with its header, which the dongle sends, streamed from its
+# card, halving it when this answers 413); anything bigger is neither. Home
+# Assistant Cloud passes larger bodies (tested 2026-12-07).
 MAX_BODY: Final = 65536
 
 # HDOP times the error of one satellite range (about 5 m for a consumer
