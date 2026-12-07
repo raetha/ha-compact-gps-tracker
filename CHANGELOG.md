@@ -29,6 +29,10 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 
 [Unreleased]: https://github.com/raetha/ha-freematics/commits/dev
 
+### Changed
+
+- Log uploads take chunks up to 48 KB (64 KB as text): the dongle now streams 32 KB chunks from its card, four times fewer round trips through Home Assistant Cloud.
+
 ### Internal
 
 - The README's setup points at the dongle's single example config (`examples/car.yaml`), which replaced the separate Traccar and Home Assistant examples.

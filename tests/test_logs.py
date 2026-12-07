@@ -116,6 +116,22 @@ async def test_an_upload_lands_and_is_linked(
         assert (await authed.get(bad)).status == 404
 
 
+async def test_chunks_as_large_as_the_dongle_sends(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """The dongle streams 32 KB chunks from its card (about 44 KB as base64)."""
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    old = bytes(i % 251 for i in range(40000))
+    new = bytes(i % 241 for i in range(70000))
+    answers = await upload(client, old, new, step=32768)
+    await hass.async_block_till_done()
+    assert answers[-1] == (200, "")
+    files = folder(hass, loaded)
+    assert (files / "esphome.log.1").read_bytes() == old
+    assert (files / "esphome.log").read_bytes() == new
+
+
 async def test_the_log_is_deleted_a_day_later(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
 ) -> None:
