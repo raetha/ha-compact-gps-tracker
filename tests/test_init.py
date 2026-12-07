@@ -165,7 +165,7 @@ async def test_rejects_what_isnt_a_batch(
     assert "Volvo sent a batch that can't be read" in caplog.text
     # Binary isn't accepted: Home Assistant Cloud would have mangled it.
     assert await post(hass_client_no_auth, batch(trip()), raw=True) == 400
-    assert await post(hass_client_no_auth, bytes(17000), raw=True) == 413
+    assert await post(hass_client_no_auth, bytes(66000), raw=True) == 413
 
 
 async def test_state_survives_a_restart(
