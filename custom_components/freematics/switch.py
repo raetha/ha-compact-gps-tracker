@@ -12,7 +12,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FreematicsConfigEntry
-from .const import REQUEST_KEEP_AWAKE, REQUEST_UPLOAD_LOG
+from .const import (
+    REQUEST_KEEP_AWAKE,
+    REQUEST_UPLOAD_LOG,
+    REQUEST_VEHICLE_LISTEN,
+    REQUEST_VEHICLE_READ,
+)
 from .entity import FreematicsEntity
 
 # Nothing is polled or sent: a request waits in Home Assistant for the dongle.
@@ -39,6 +44,21 @@ REQUESTS: tuple[FreematicsRequestDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         request=REQUEST_UPLOAD_LOG,
     ),
+    # For a dongle with the optional OBD packages: off by default
+    FreematicsRequestDescription(
+        key="vehicle_read",
+        translation_key="vehicle_read",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        request=REQUEST_VEHICLE_READ,
+    ),
+    FreematicsRequestDescription(
+        key="vehicle_listen",
+        translation_key="vehicle_listen",
+        entity_category=EntityCategory.CONFIG,
+        entity_registry_enabled_default=False,
+        request=REQUEST_VEHICLE_LISTEN,
+    ),
 )
 
 
@@ -52,8 +72,9 @@ async def async_setup_entry(
 
 
 class FreematicsRequest(FreematicsEntity, SwitchEntity):
-    """On while the request waits: for the dongle's next batch (stay awake),
-    or until its log has arrived (upload log). Turning it off withdraws it."""
+    """On while the request waits: for the dongle's next batch (stay awake,
+    OBD reading, OBD listen), or until its log has arrived (upload log).
+    Turning it off withdraws it."""
 
     entity_description: FreematicsRequestDescription
     # A request is for a dongle that isn't reporting, whatever the reason.

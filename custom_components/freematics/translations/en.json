@@ -106,6 +106,12 @@
       },
       "upload_log": {
         "name": "Request log upload"
+      },
+      "vehicle_listen": {
+        "name": "Request OBD listen"
+      },
+      "vehicle_read": {
+        "name": "Request OBD reading"
       }
     }
   }

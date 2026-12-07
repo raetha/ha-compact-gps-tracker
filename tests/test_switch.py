@@ -83,3 +83,26 @@ async def test_a_request_can_wait_for_a_dongle_long_overdue(
     entity = entity_registry.async_get(KEEP_AWAKE)
     assert entity is not None
     assert entity.entity_category is EntityCategory.CONFIG
+
+
+async def test_obd_requests_are_off_by_default_and_go_once(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    # Only a dongle with the OBD packages acts on them: disabled until enabled.
+    for key in ("vehicle_read", "vehicle_listen"):
+        entity_id = entity_registry.async_get_entity_id(
+            "switch", DOMAIN, f"{loaded.entry_id}_{key}"
+        )
+        assert entity_id is not None
+        entity = entity_registry.async_get(entity_id)
+        assert entity is not None
+        assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+    loaded.runtime_data.async_set_request("V", True)
+    loaded.runtime_data.async_set_request("B", True)
+    loaded.runtime_data.async_set_request("L", True)
+    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "BLV")
+    # The log waits until it arrives; the OBD requests went once.
+    assert await answer(hass_client_no_auth, trip()[1:]) == (200, "L")
