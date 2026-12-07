@@ -25,7 +25,7 @@ from .const import (
     EVENT_TRIP_STARTED,
     EVENT_TRIP_STOPPED,
     LIVE_WINDOW,
-    REQUEST_KEEP_AWAKE,
+    REQUESTS_ONCE,
     SLEEP_GRACE,
     UNAVAILABLE_AFTER,
 )
@@ -368,13 +368,14 @@ class FreematicsDevice:
     def async_answer(self) -> str:
         """The answer to a batch just taken: the requests waiting, as letters.
 
-        A request to stay awake is sent once: the dongle acts on the answer
-        it gets (one it missed sends the batch again, without the request).
+        A request to stay awake, read or listen is sent once: the dongle acts
+        on the answer it gets (one it missed sends the batch again, without
+        the request).
         """
         answer = "".join(sorted(self.requests))
-        if REQUEST_KEEP_AWAKE in self.requests:
-            self.requests.discard(REQUEST_KEEP_AWAKE)
-            _LOGGER.info("%s was asked to stay awake", self._name)
+        if sent := self.requests & REQUESTS_ONCE:
+            self.requests -= sent
+            _LOGGER.info("%s was asked: %s", self._name, "".join(sorted(sent)))
             self._changed()
         return answer
 
