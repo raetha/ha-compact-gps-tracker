@@ -30,7 +30,7 @@ The whole integration on `dev`, alongside the dongle repository's review, after 
 - **Upstream:** Home Assistant's developer blog since 11-30: device info as a dict and the device info constants deprecated in 2026.12 (the integration uses `DeviceInfo` fields and neither), `UNDEFINED` renamed (not used), and a connectivity filter for the Marketplace (its teaser names no manifest field: to look at again once the post's details are public).
 - **Translations:** every name through `strings.json`, identical to `translations/en.json`, the new entities and the fault codes' attribute included.
 - **repo-workflow:** checked against the skill as updated today: default branch `main`, squash only, head branches deleted, `dev` protected (force pushes allowed, deletion not), the `main` ruleset active. Missing, for the owner to click: the ruleset's **Require status checks** (`CI passed`) and **Require code scanning results** (CodeQL); the API shows only deletion, force-push and pull request rules.
-- **Leftovers:** the "Request OBD listen" switch goes with the dongle's `obd-listen.yaml`: see the dongle repository's review for the decision on it.
+- **Leftovers:** the "Request OBD listen" switch went with the dongle's listening on 12-08 (two listens on the Volvo heard nothing; the owner decided reading is the path): its switch leaves the registry of existing installs, and a stored listen request is dropped.
 
 ## 2026-11-30: full review
 

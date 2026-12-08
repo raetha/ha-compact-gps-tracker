@@ -47,9 +47,6 @@ REQUEST_KEEP_AWAKE: Final = "A"
 REQUEST_UPLOAD_LOG: Final = "L"
 # Read the vehicle's values (OBD, during a trip): sent once
 REQUEST_VEHICLE_READ: Final = "V"
-# Listen to the vehicle's bus a minute, sending nothing: sent once
-REQUEST_VEHICLE_LISTEN: Final = "B"
 # Requests the dongle acts on when it gets them: dropped once sent
-REQUESTS_ONCE: Final = frozenset(
-    {REQUEST_KEEP_AWAKE, REQUEST_VEHICLE_READ, REQUEST_VEHICLE_LISTEN}
-)
+REQUESTS_ONCE: Final = frozenset({REQUEST_KEEP_AWAKE, REQUEST_VEHICLE_READ})
+KNOWN_REQUESTS: Final = frozenset({REQUEST_UPLOAD_LOG, *REQUESTS_ONCE})
