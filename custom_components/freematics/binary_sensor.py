@@ -1,4 +1,5 @@
-"""Whether the car is on a trip, and whether the dongle is tracking it live."""
+"""Whether the car is on a trip, whether the dongle is tracking it live, and
+whether the car's check engine light is on (OBD)."""
 
 from __future__ import annotations
 
@@ -32,6 +33,11 @@ async def async_setup_entry(
             FreematicsLiveTracking(entry, "live_tracking"),
         ]
     )
+    entry.async_on_unload(
+        entry.runtime_data.async_when_vehicle(
+            lambda: async_add_entities([FreematicsCheckEngine(entry, "check_engine")])
+        )
+    )
 
 
 class FreematicsMoving(FreematicsEntity, BinarySensorEntity):
@@ -45,6 +51,20 @@ class FreematicsMoving(FreematicsEntity, BinarySensorEntity):
     def is_on(self) -> bool | None:
         """Whether a trip is under way."""
         return self.device.moving
+
+
+class FreematicsCheckEngine(FreematicsEntity, BinarySensorEntity):
+    """The check engine light (MIL), as of the newest trip's stop that read
+    it: on if any of the car's modules has it on."""
+
+    _attr_device_class = BinarySensorDeviceClass.PROBLEM
+    _attr_translation_key = "check_engine"
+
+    @property
+    @override
+    def is_on(self) -> bool | None:
+        """Whether the light is on."""
+        return self.device.vehicle.check_engine if self.device.vehicle else None
 
 
 class FreematicsLiveTracking(FreematicsEntity, BinarySensorEntity):

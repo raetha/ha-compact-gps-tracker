@@ -31,6 +31,9 @@
       },
       "live_tracking": {
         "name": "Live tracking"
+      },
+      "check_engine": {
+        "name": "Check engine"
       }
     },
     "event": {
@@ -98,6 +101,26 @@
       },
       "next_report": {
         "name": "Next report due"
+      },
+      "fuel_level": {
+        "name": "Fuel level"
+      },
+      "ev_battery": {
+        "name": "Hybrid battery"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "fault_count": {
+        "name": "Fault codes",
+        "state_attributes": {
+          "codes": {
+            "name": "Codes"
+          }
+        }
+      },
+      "vin": {
+        "name": "VIN"
       }
     },
     "switch": {

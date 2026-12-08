@@ -16,6 +16,8 @@ KINDS = ("fix", "start", "stop", "heartbeat")
 POSITION, ALTITUDE, BATTERY, EXTRAS = 0x04, 0x08, 0x10, 0x20
 TEMPERATURE, SIGNAL, IMPACT, NEXT_REPORT, MODEL, FIRMWARE = 1, 2, 3, 4, 5, 6
 TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
+FUEL_LEVEL, EV_BATTERY, ODOMETER, CHECK_ENGINE, FAULT_COUNT = 10, 11, 12, 13, 14
+VIN, FAULT_CODES = 15, 16
 
 
 LOG_CHUNK = 2  # a log chunk's first byte (a batch's is its version)
@@ -61,6 +63,14 @@ class Record:
     trip_distance_m: int | None = None  # a trip's stop: its distance, every fix
     trip_max_speed_kmh: int | None = None  # and its top speed
     mac: str | None = None  # its MAC address (aa:bb:cc:dd:ee:ff), once per boot
+    # The vehicle's values (OBD), on a trip's stop
+    fuel_level: int | None = None  # %
+    ev_battery: int | None = None  # hybrid or EV battery, %
+    odometer_m: int | None = None
+    check_engine: bool | None = None
+    fault_count: int | None = None  # stored fault codes
+    fault_codes: str | None = None  # space-separated, with a count above 0
+    vin: str | None = None  # with the identity, again when it changes
 
 
 def _varint(data: bytes, pos: int) -> tuple[int, int]:
@@ -116,6 +126,20 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.trip_max_speed_kmh = value[0]
             case 9 if len(value) == 6:
                 rec.mac = ":".join(f"{b:02x}" for b in value)
+            case 10 if size == 1:
+                rec.fuel_level = value[0]
+            case 11 if size == 1:
+                rec.ev_battery = value[0]
+            case 12 if size == 4:
+                rec.odometer_m = int.from_bytes(value, "little")
+            case 13 if size == 1:
+                rec.check_engine = value[0] != 0
+            case 14 if size == 1:
+                rec.fault_count = value[0]
+            case 15:
+                rec.vin = value.decode("ascii", "replace")
+            case 16:
+                rec.fault_codes = value.decode("ascii", "replace")
             # Others are newer than this reader: skipped.
     return pos
 

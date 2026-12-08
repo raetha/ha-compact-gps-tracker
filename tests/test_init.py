@@ -618,3 +618,56 @@ async def test_unavailable_a_day_past_its_next_report_due(
     await hass.async_block_till_done()
     assert state("sensor.volvo_speed") != "unavailable"
     assert caplog.text.count("is reporting again") == 1
+
+
+async def test_vehicle_entities_come_with_the_first_vehicle_value(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    # A dongle without the OBD package gets none of them.
+    await post(hass_client_no_auth, batch(trip()))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.volvo_fuel_level") is None
+    assert hass.states.get("binary_sensor.volvo_check_engine") is None
+
+    stop = {
+        "kind": "stop",
+        "time": T + 400,
+        "fuel": 81,
+        "ev_battery": 51,
+        "odometer": 101_070_400,
+        "check_engine": False,
+        "fault_count": 0,
+        "vin": "WP0ZZZ99ZTS392124",
+    }
+    await post(hass_client_no_auth, batch([stop], sequence=2))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.volvo_fuel_level").state == "81"
+    assert hass.states.get("sensor.volvo_hybrid_battery").state == "51"
+    assert float(hass.states.get("sensor.volvo_odometer").state) == 101070.4
+    assert hass.states.get("binary_sensor.volvo_check_engine").state == "off"
+    faults = hass.states.get("sensor.volvo_fault_codes")
+    assert faults.state == "0" and faults.attributes["codes"] == []
+    assert hass.states.get("sensor.volvo_vin").state == "WP0ZZZ99ZTS392124"
+
+    # A later stop that read only some values keeps the others.
+    later = {
+        "kind": "stop",
+        "time": T + 2000,
+        "fuel": 78,
+        "check_engine": True,
+        "fault_count": 1,
+        "fault_codes": "P0420",
+    }
+    await post(hass_client_no_auth, batch([later], sequence=3))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.volvo_fuel_level").state == "78"
+    assert hass.states.get("sensor.volvo_hybrid_battery").state == "51"
+    assert hass.states.get("binary_sensor.volvo_check_engine").state == "on"
+    faults = hass.states.get("sensor.volvo_fault_codes")
+    assert faults.state == "1" and faults.attributes["codes"] == ["P0420"]
+
+    # Kept across restarts: the entities come back at setup.
+    await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.volvo_fuel_level").state == "78"
+    assert hass.states.get("binary_sensor.volvo_check_engine").state == "on"

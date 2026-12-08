@@ -6,7 +6,7 @@ import logging
 import math
 from collections import Counter
 from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -155,6 +155,35 @@ class BatchInfo:
     delay_s: int | None  # from the newest record taken to its arrival
 
 
+@dataclass
+class Vehicle:
+    """The car's own values (OBD), from the newest trip's stop that had them."""
+
+    fuel_level: int | None = None  # %
+    ev_battery: int | None = None  # hybrid or EV battery, %
+    odometer_km: float | None = None
+    check_engine: bool | None = None
+    fault_count: int | None = None
+    fault_codes: list[str] = field(default_factory=list)
+    vin: str | None = None
+
+    def take(self, record: Record) -> bool:
+        """Take a record's values; returns whether it had any."""
+        taken = False
+        for name in ("fuel_level", "ev_battery", "check_engine", "vin"):
+            if (value := getattr(record, name)) is not None:
+                setattr(self, name, value)
+                taken = True
+        if record.odometer_m is not None:
+            self.odometer_km = record.odometer_m / 1000
+            taken = True
+        if record.fault_count is not None:
+            self.fault_count = record.fault_count
+            self.fault_codes = (record.fault_codes or "").split()
+            taken = True
+        return taken
+
+
 class FreematicsDevice:
     """The latest state of one dongle, restored across restarts.
 
@@ -190,6 +219,9 @@ class FreematicsDevice:
         self.mac: str | None = None
         self.trip: Trip | None = None
         self.last_trip: TripSummary | None = None
+        # None until the dongle sends a vehicle value (only with obd-read.yaml)
+        self.vehicle: Vehicle | None = None
+        self._vehicle_waiting: list[CALLBACK_TYPE] = []
         self.batches = 0
         self.records = 0
         self.repeats = 0
@@ -309,6 +341,8 @@ class FreematicsDevice:
             self.trip = Trip(**trip)
         if (last_trip := data.get("last_trip")) is not None:
             self.last_trip = TripSummary(**last_trip)
+        if vehicle := data.get("vehicle"):
+            self.vehicle = Vehicle(**vehicle)
         self.requests = set(data.get("requests", []))
 
     def _data_to_save(self) -> dict[str, Any]:
@@ -329,8 +363,25 @@ class FreematicsDevice:
             "mac": self.mac,
             "trip": asdict(self.trip) if self.trip else None,
             "last_trip": asdict(self.last_trip) if self.last_trip else None,
+            "vehicle": asdict(self.vehicle) if self.vehicle else None,
             "requests": sorted(self.requests),
         }
+
+    @callback
+    def async_when_vehicle(self, add_entities: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """Call add_entities once the dongle has sent a vehicle value: at once
+        if it has, else with the first batch that has one. Dongles without the
+        OBD package get no vehicle entities. Returns a cancel."""
+        if self.vehicle is not None:
+            add_entities()
+            return lambda: None
+        self._vehicle_waiting.append(add_entities)
+
+        def cancel() -> None:
+            if add_entities in self._vehicle_waiting:
+                self._vehicle_waiting.remove(add_entities)
+
+        return cancel
 
     @callback
     def async_add_listener(self, update: CALLBACK_TYPE) -> CALLBACK_TYPE:
@@ -414,6 +465,7 @@ class FreematicsDevice:
         )
         events: list[DeviceEvent] = []
         identity_changed = False
+        vehicle_found = False
         taken = 0
         for record in records:
             # A trip's start is dated when the car started moving, which can
@@ -483,6 +535,10 @@ class FreematicsDevice:
                 else None
             )
             self._trip_record(record, when, events)
+            vehicle = self.vehicle or Vehicle()
+            if vehicle.take(record) and self.vehicle is None:
+                self.vehicle = vehicle
+                vehicle_found = True
             if record.impact_g is not None:
                 events.append(
                     DeviceEvent(
@@ -511,6 +567,10 @@ class FreematicsDevice:
         self._schedule_unavailable()
         if identity_changed:
             self._update_device_registry()
+        if vehicle_found:
+            waiting, self._vehicle_waiting = self._vehicle_waiting, []
+            for add_entities in waiting:
+                add_entities()
         for event in events:
             for event_listener in list(self._event_listeners):
                 event_listener(event)

@@ -1,12 +1,12 @@
-"""Speed, heading, altitude, battery voltage, temperature, the last trip, and
-the fix's and the cellular signal's quality."""
+"""Speed, heading, altitude, battery voltage, temperature, the last trip, the
+fix's and the cellular signal's quality, and the car's own values (OBD)."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
-from typing import override
+from typing import Any, override
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -16,6 +16,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     DEGREE,
+    PERCENTAGE,
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricPotential,
@@ -36,7 +37,8 @@ from .entity import FreematicsEntity
 class FreematicsSensorDescription(SensorEntityDescription):
     """A sensor and where its value comes from."""
 
-    value: Callable[[FreematicsDevice], float | int | datetime | None]
+    value: Callable[[FreematicsDevice], float | int | str | datetime | None]
+    attributes: Callable[[FreematicsDevice], dict[str, Any]] | None = None
     kept_when_overdue: bool = (
         False  # stays available when the dongle is long overdue (entity.py)
     )
@@ -156,6 +158,49 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
 )
 
 
+# Made once the dongle has sent a vehicle value (obd-read.yaml); each comes
+# from the newest trip's stop that had it.
+VEHICLE_SENSORS: tuple[FreematicsSensorDescription, ...] = (
+    FreematicsSensorDescription(
+        key="fuel_level",
+        translation_key="fuel_level",
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: d.vehicle.fuel_level if d.vehicle else None,
+    ),
+    FreematicsSensorDescription(
+        key="ev_battery",
+        translation_key="ev_battery",
+        device_class=SensorDeviceClass.BATTERY,
+        native_unit_of_measurement=PERCENTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: d.vehicle.ev_battery if d.vehicle else None,
+    ),
+    FreematicsSensorDescription(
+        key="odometer",
+        translation_key="odometer",
+        device_class=SensorDeviceClass.DISTANCE,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_display_precision=0,
+        value=lambda d: d.vehicle.odometer_km if d.vehicle else None,
+    ),
+    FreematicsSensorDescription(
+        key="fault_count",
+        translation_key="fault_count",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: d.vehicle.fault_count if d.vehicle else None,
+        attributes=lambda d: {"codes": d.vehicle.fault_codes if d.vehicle else []},
+    ),
+    FreematicsSensorDescription(
+        key="vin",
+        translation_key="vin",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value=lambda d: d.vehicle.vin if d.vehicle else None,
+    ),
+)
+
+
 # Nothing is polled or sent: entities update from the dongle's batches.
 PARALLEL_UPDATES = 0
 
@@ -167,6 +212,13 @@ async def async_setup_entry(
 ) -> None:
     """The dongle's sensors."""
     async_add_entities(FreematicsSensor(entry, description) for description in SENSORS)
+    entry.async_on_unload(
+        entry.runtime_data.async_when_vehicle(
+            lambda: async_add_entities(
+                FreematicsSensor(entry, description) for description in VEHICLE_SENSORS
+            )
+        )
+    )
 
 
 class FreematicsSensor(FreematicsEntity, SensorEntity):
@@ -183,6 +235,14 @@ class FreematicsSensor(FreematicsEntity, SensorEntity):
 
     @property
     @override
-    def native_value(self) -> float | int | datetime | None:
+    def native_value(self) -> float | int | str | datetime | None:
         """The value."""
         return self.entity_description.value(self.device)
+
+    @property
+    @override
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """The fault codes, on the fault count."""
+        if attributes := self.entity_description.attributes:
+            return attributes(self.device)
+        return None

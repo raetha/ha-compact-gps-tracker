@@ -25,7 +25,8 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
     course, sats, hdop (x10), alt, battery (volts), and the extras temperature
     (deg C), signal (dBm), impact (g), next_report (minutes), model and
     firmware (text), trip_distance (m) and trip_max_speed (km/h), mac
-    (aa:bb:cc:dd:ee:ff)."""
+    (aa:bb:cc:dd:ee:ff), and the vehicle's fuel, ev_battery (%), odometer (m),
+    check_engine (bool), fault_count, fault_codes and vin (text)."""
     base = records[0]["time"] if records else 0
     out = bytearray([1]) + sequence.to_bytes(2, "little") + base.to_bytes(4, "little")
     time, lat, lon, alt = base, 0, 0, 0
@@ -81,6 +82,21 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
         if "mac" in r:
             extras += bytes([0xC9, 6]) + bytes.fromhex(r["mac"].replace(":", ""))
             count += 1
+        for tag, key in ((0x0A, "fuel"), (0x0B, "ev_battery"), (0x0E, "fault_count")):
+            if key in r:
+                extras += bytes([tag, r[key]])
+                count += 1
+        if "odometer" in r:
+            extras += bytes([0x8C]) + r["odometer"].to_bytes(4, "little")
+            count += 1
+        if "check_engine" in r:
+            extras += bytes([0x0D, int(r["check_engine"])])
+            count += 1
+        for tag, key in ((0xCF, "vin"), (0xD0, "fault_codes")):
+            if key in r:
+                text = r[key].encode()
+                extras += bytes([tag, len(text)]) + text
+                count += 1
         if count:
             flags |= 0x20
             body += bytes([count]) + extras
