@@ -17,7 +17,6 @@ from .const import (
     DOMAIN,
     REQUEST_KEEP_AWAKE,
     REQUEST_UPLOAD_LOG,
-    REQUEST_VEHICLE_READ,
 )
 from .entity import FreematicsEntity
 
@@ -45,14 +44,6 @@ REQUESTS: tuple[FreematicsRequestDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         request=REQUEST_UPLOAD_LOG,
     ),
-    # For a dongle with the optional OBD packages: off by default
-    FreematicsRequestDescription(
-        key="vehicle_read",
-        translation_key="vehicle_read",
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-        request=REQUEST_VEHICLE_READ,
-    ),
 )
 
 
@@ -62,19 +53,21 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The requests."""
-    # The OBD listen request went with the dongle's listening (it heard nothing
-    # on a car with a gateway): its switch goes from the registry too.
+    # The OBD requests went: listening (it heard nothing on a car with a
+    # gateway) and the reading request (the dongle reads on every trip anyway).
+    # Their switches go from the registry too.
     registry = er.async_get(hass)
-    if entity_id := registry.async_get_entity_id(
-        Platform.SWITCH, DOMAIN, f"{entry.entry_id}_vehicle_listen"
-    ):
-        registry.async_remove(entity_id)
+    for key in ("vehicle_listen", "vehicle_read"):
+        if entity_id := registry.async_get_entity_id(
+            Platform.SWITCH, DOMAIN, f"{entry.entry_id}_{key}"
+        ):
+            registry.async_remove(entity_id)
     async_add_entities(FreematicsRequest(entry, desc) for desc in REQUESTS)
 
 
 class FreematicsRequest(FreematicsEntity, SwitchEntity):
-    """On while the request waits: for the dongle's next batch (stay awake,
-    OBD reading), or until its log has arrived (upload log).
+    """On while the request waits: for the dongle's next batch (stay awake),
+    or until its log has arrived (upload log).
     Turning it off withdraws it."""
 
     entity_description: FreematicsRequestDescription
