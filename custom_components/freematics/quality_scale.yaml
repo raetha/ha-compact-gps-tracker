@@ -126,8 +126,8 @@ rules:
   action-exceptions:
     status: exempt
     comment: >
-      No service actions, and no entity that takes an action (sensors,
-      binary sensors, a tracker and events only).
+      No service actions; the only entities that take an action are the
+      request switches, which set a flag in memory that can't fail.
 
   config-entry-unloading:
     status: done
@@ -265,20 +265,23 @@ rules:
   entity-category:
     status: done
     comment: >
-      Signal, satellites, HDOP, last report, next report due and live
-      tracking are diagnostic.
+      Signal, satellites, HDOP, last report, next report due, live tracking
+      and the VIN are diagnostic.
 
   entity-device-class:
     status: done
     comment: >
       Device classes wherever Home Assistant has one (speed, distance,
       voltage, temperature, duration, signal strength, timestamp, moving,
-      connectivity); heading, satellites and HDOP have none.
+      connectivity, battery, problem); heading, satellites, HDOP, fuel level,
+      fault codes and the VIN have none.
 
   entity-disabled-by-default:
     status: done
     comment: >
-      HDOP is disabled by default: the tracker's accuracy already carries it.
+      HDOP is disabled by default (the tracker's accuracy already carries it),
+      and so are the OBD request switches, of use only with the dongle's OBD
+      packages; the OBD sensors are made only once a dongle sends a value.
 
   entity-translations:
     status: done

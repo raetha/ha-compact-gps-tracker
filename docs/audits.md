@@ -16,6 +16,22 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 10. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
 11. **Record it:** a dated section below, and changelog lines for anything users notice.
 
+## 2026-12-07: full review
+
+The whole integration on `dev`, alongside the dongle repository's review, after the log uploads, the requests from Home Assistant and the vehicle sensors.
+
+- **Pull requests and pins:** none open; only `dev` and `main` on the remote. pytest-homeassistant-custom-component 0.13.375 is still its newest (Home Assistant 2026.10.4; 2026.12.1 is out); ruff 0.17.6 and mypy 2.4.1 current; the actions at their latest tags, pins checked against the tags.
+- **Security:** CodeQL 2.27.6 (Python and Actions security-and-quality suites): nothing. Workflows: `contents: read` at the top, write only on release, sync-dev and the test build, `persist-credentials: false` on every checkout but sync-dev's, the gate job needs every check job. The VIN, new tonight, is redacted in diagnostics; the webhook ID still never logged.
+- **Correctness:** ruff, mypy, the tests at 100% coverage, the markdown, release and quality scale checks.
+- **The contract with the dongle:** `compact.py` and the dongle's `tests/compact.py` differ only in their docstrings (vehicle extras 10 to 16 included).
+- **Fixed:** the changelog's `[Unreleased]` link sat in the middle of the section, and a "Changed" entry (48 KB log chunks) contradicted an "Added" one (16 KB bodies): one entry now, as first-release notes, and the log notification's entry no longer tells its history; the guide said the webhook reads at most 8 KB (it's 64 KB, `MAX_BODY`); the README said "two requests" before listing four, and its build badge's text said Validation; the quality scale's comments named no switches (action-exceptions), and missed the VIN (diagnostic), the new device classes and the OBD switches disabled by default.
+- **Quality scale:** every rule's status still true of the code with the vehicle entities (made once a dongle sends a value; translated names and icons; problem and battery device classes); Platinum stands.
+- **Entity model:** against the developer guidance: the fault codes ride as an attribute of the fault count, which changes with them; the VIN is a diagnostic sensor (the device registry has no field for the car's identity, and the device is the dongle, not the car).
+- **Upstream:** Home Assistant's developer blog since 11-30: device info as a dict and the device info constants deprecated in 2026.12 (the integration uses `DeviceInfo` fields and neither), `UNDEFINED` renamed (not used), and a connectivity filter for the Marketplace (its teaser names no manifest field: to look at again once the post's details are public).
+- **Translations:** every name through `strings.json`, identical to `translations/en.json`, the new entities and the fault codes' attribute included.
+- **repo-workflow:** checked against the skill as updated today: default branch `main`, squash only, head branches deleted, `dev` protected (force pushes allowed, deletion not), the `main` ruleset active. Missing, for the owner to click: the ruleset's **Require status checks** (`CI passed`) and **Require code scanning results** (CodeQL); the API shows only deletion, force-push and pull request rules.
+- **Leftovers:** the "Request OBD listen" switch goes with the dongle's `obd-listen.yaml`: see the dongle repository's review for the decision on it.
+
 ## 2026-11-30: full review
 
 The whole integration on `dev`, alongside the dongle repository's review. A first pass the same morning reviewed only the dongle repository; this one covers this repository and the steps that pass skipped.
