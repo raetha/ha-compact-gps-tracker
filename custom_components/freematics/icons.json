@@ -89,9 +89,6 @@
       },
       "upload_log": {
         "default": "mdi:file-upload-outline"
-      },
-      "vehicle_read": {
-        "default": "mdi:car-info"
       }
     }
   }

@@ -45,8 +45,6 @@ DEFAULT_MODEL: Final = "ONE+"  # until the dongle says which
 REQUEST_KEEP_AWAKE: Final = "A"
 # Upload the log (over Wi-Fi): sent with every answer until the log is here
 REQUEST_UPLOAD_LOG: Final = "L"
-# Read the vehicle's values (OBD, during a trip): sent once
-REQUEST_VEHICLE_READ: Final = "V"
 # Requests the dongle acts on when it gets them: dropped once sent
-REQUESTS_ONCE: Final = frozenset({REQUEST_KEEP_AWAKE, REQUEST_VEHICLE_READ})
+REQUESTS_ONCE: Final = frozenset({REQUEST_KEEP_AWAKE})
 KNOWN_REQUESTS: Final = frozenset({REQUEST_UPLOAD_LOG, *REQUESTS_ONCE})

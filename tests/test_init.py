@@ -247,7 +247,6 @@ async def test_entities_have_stable_ids(
             "next_report",
             "keep_awake",
             "upload_log",
-            "vehicle_read",
         )
     }
 
