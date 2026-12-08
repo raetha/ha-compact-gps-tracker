@@ -39,3 +39,9 @@ async def test_diagnostics(
     await client.post(URL, data=base64.b64encode(batch([hello], sequence=43)))
     data = await async_get_config_entry_diagnostics(hass, loaded)
     assert data["mac"] == "**REDACTED**" and "85:0c" not in str(data)
+    assert data["vehicle"] is None
+    stop = {"kind": "stop", "time": T + 4000, "fuel": 60, "vin": "WP0ZZZ99ZTS392124"}
+    await client.post(URL, data=base64.b64encode(batch([stop], sequence=44)))
+    data = await async_get_config_entry_diagnostics(hass, loaded)
+    assert data["vehicle"]["fuel_level"] == 60
+    assert data["vehicle"]["vin"] == "**REDACTED**" and "392124" not in str(data)

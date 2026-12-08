@@ -11,6 +11,12 @@
         "state": {
           "on": "mdi:car-arrow-right"
         }
+      },
+      "check_engine": {
+        "default": "mdi:engine-outline",
+        "state": {
+          "on": "mdi:engine-off"
+        }
       }
     },
     "event": {
@@ -57,6 +63,21 @@
       },
       "next_report": {
         "default": "mdi:clock-alert-outline"
+      },
+      "fuel_level": {
+        "default": "mdi:gas-station"
+      },
+      "ev_battery": {
+        "default": "mdi:car-electric"
+      },
+      "odometer": {
+        "default": "mdi:counter"
+      },
+      "fault_count": {
+        "default": "mdi:car-wrench"
+      },
+      "vin": {
+        "default": "mdi:card-account-details-outline"
       }
     },
     "switch": {

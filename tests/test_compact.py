@@ -95,10 +95,28 @@ def test_bodies_are_base64():
 
 
 def test_unknown_extras_are_skipped():
-    # A heartbeat with an unknown 2-byte extra (id 9), an unknown
-    # length-prefixed one (id 10), then a temperature: newer dongles' extras
+    # A heartbeat with an unknown 2-byte extra (id 60), an unknown
+    # length-prefixed one (id 61), then a temperature: newer dongles' extras
     # don't stop an older integration.
     header = bytes([1, 0, 0, 0, 0, 0, 0])
-    record = bytes([0x23, 0, 3, 0x49, 1, 2, 0xCA, 2, 7, 7, 0x01, 21])
+    record = bytes([0x23, 0, 3, 0x7C, 1, 2, 0xFD, 2, 7, 7, 0x01, 21])
     (got,) = decode(header + record)[1]
     assert got.kind == "heartbeat" and got.temperature == 21
+
+
+def test_decodes_the_vehicle_values():
+    stop = {
+        "kind": "stop",
+        "time": 1400,
+        "fuel": 81,
+        "ev_battery": 20,
+        "odometer": 101_070_400,
+        "check_engine": True,
+        "fault_count": 2,
+        "fault_codes": "P0420 U0100",
+        "vin": "WP0ZZZ99ZTS392124",
+    }
+    (got,) = decode(batch([stop]))[1]
+    assert (got.fuel_level, got.ev_battery, got.odometer_m) == (81, 20, 101_070_400)
+    assert got.check_engine is True and got.fault_count == 2
+    assert got.fault_codes == "P0420 U0100" and got.vin == "WP0ZZZ99ZTS392124"
