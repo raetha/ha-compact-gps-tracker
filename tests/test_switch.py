@@ -7,6 +7,7 @@ import base64
 from homeassistant.const import ATTR_ENTITY_ID, EntityCategory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.freematics.const import DOMAIN
@@ -92,7 +93,7 @@ async def test_obd_requests_are_off_by_default_and_go_once(
     entity_registry: er.EntityRegistry,
 ) -> None:
     # Only a dongle with the OBD packages acts on them: disabled until enabled.
-    for key in ("vehicle_read", "vehicle_listen"):
+    for key in ("vehicle_read",):
         entity_id = entity_registry.async_get_entity_id(
             "switch", DOMAIN, f"{loaded.entry_id}_{key}"
         )
@@ -101,8 +102,32 @@ async def test_obd_requests_are_off_by_default_and_go_once(
         assert entity is not None
         assert entity.disabled_by is er.RegistryEntryDisabler.INTEGRATION
     loaded.runtime_data.async_set_request("V", True)
-    loaded.runtime_data.async_set_request("B", True)
     loaded.runtime_data.async_set_request("L", True)
-    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "BLV")
+    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "LV")
     # The log waits until it arrives; the OBD requests went once.
     assert await answer(hass_client_no_auth, trip()[1:]) == (200, "L")
+
+
+async def test_the_listen_request_is_gone_after_an_update(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    hass_client_no_auth,
+    hass_storage,
+    entity_registry: er.EntityRegistry,
+) -> None:
+    """An install from before: its OBD listen switch leaves the registry, and
+    a listen request still stored ("B") isn't sent again."""
+    await async_setup_component(hass, "http", {})
+    entry.add_to_hass(hass)
+    old = entity_registry.async_get_or_create(
+        "switch", DOMAIN, f"{entry.entry_id}_vehicle_listen", config_entry=entry
+    )
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}",
+        "data": {"last_time": T - 60, "requests": ["A", "B"]},
+    }
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entity_registry.async_get(old.entity_id) is None
+    assert await answer(hass_client_no_auth, trip()) == (200, "A")

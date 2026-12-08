@@ -90,9 +90,6 @@
       "upload_log": {
         "default": "mdi:file-upload-outline"
       },
-      "vehicle_listen": {
-        "default": "mdi:ear-hearing"
-      },
       "vehicle_read": {
         "default": "mdi:car-info"
       }

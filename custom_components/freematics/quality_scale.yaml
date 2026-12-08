@@ -280,8 +280,8 @@ rules:
     status: done
     comment: >
       HDOP is disabled by default (the tracker's accuracy already carries it),
-      and so are the OBD request switches, of use only with the dongle's OBD
-      packages; the OBD sensors are made only once a dongle sends a value.
+      and so is the OBD reading request, of use only with the dongle's OBD
+      package; the OBD sensors are made only once a dongle sends a value.
 
   entity-translations:
     status: done

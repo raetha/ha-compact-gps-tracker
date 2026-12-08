@@ -7,15 +7,16 @@ from dataclasses import dataclass
 from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import FreematicsConfigEntry
 from .const import (
+    DOMAIN,
     REQUEST_KEEP_AWAKE,
     REQUEST_UPLOAD_LOG,
-    REQUEST_VEHICLE_LISTEN,
     REQUEST_VEHICLE_READ,
 )
 from .entity import FreematicsEntity
@@ -52,13 +53,6 @@ REQUESTS: tuple[FreematicsRequestDescription, ...] = (
         entity_registry_enabled_default=False,
         request=REQUEST_VEHICLE_READ,
     ),
-    FreematicsRequestDescription(
-        key="vehicle_listen",
-        translation_key="vehicle_listen",
-        entity_category=EntityCategory.CONFIG,
-        entity_registry_enabled_default=False,
-        request=REQUEST_VEHICLE_LISTEN,
-    ),
 )
 
 
@@ -68,12 +62,19 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The requests."""
+    # The OBD listen request went with the dongle's listening (it heard nothing
+    # on a car with a gateway): its switch goes from the registry too.
+    registry = er.async_get(hass)
+    if entity_id := registry.async_get_entity_id(
+        Platform.SWITCH, DOMAIN, f"{entry.entry_id}_vehicle_listen"
+    ):
+        registry.async_remove(entity_id)
     async_add_entities(FreematicsRequest(entry, desc) for desc in REQUESTS)
 
 
 class FreematicsRequest(FreematicsEntity, SwitchEntity):
     """On while the request waits: for the dongle's next batch (stay awake,
-    OBD reading, OBD listen), or until its log has arrived (upload log).
+    OBD reading), or until its log has arrived (upload log).
     Turning it off withdraws it."""
 
     entity_description: FreematicsRequestDescription

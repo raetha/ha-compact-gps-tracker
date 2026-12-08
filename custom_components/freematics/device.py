@@ -24,6 +24,7 @@ from .const import (
     EVENT_IMPACT,
     EVENT_TRIP_STARTED,
     EVENT_TRIP_STOPPED,
+    KNOWN_REQUESTS,
     LIVE_WINDOW,
     REQUESTS_ONCE,
     SLEEP_GRACE,
@@ -347,7 +348,8 @@ class FreematicsDevice:
             self.last_trip = TripSummary(**last_trip)
         if vehicle := data.get("vehicle"):
             self.vehicle = Vehicle(**vehicle)
-        self.requests = set(data.get("requests", []))
+        # A request this version no longer has is dropped, not sent forever.
+        self.requests = set(data.get("requests", [])) & KNOWN_REQUESTS
 
     def _data_to_save(self) -> dict[str, Any]:
         return {
@@ -423,7 +425,7 @@ class FreematicsDevice:
     def async_answer(self) -> str:
         """The answer to a batch just taken: the requests waiting, as letters.
 
-        A request to stay awake, read or listen is sent once: the dongle acts
+        A request to stay awake or read is sent once: the dongle acts
         on the answer it gets (one it missed sends the batch again, without
         the request).
         """
