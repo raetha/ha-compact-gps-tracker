@@ -1,6 +1,7 @@
 """The dongle's log, uploaded when asked (the Upload log request): kept a day
 in Home Assistant's config folder, one folder per dongle, and served only
-behind Home Assistant's login, through links in a notification."""
+behind Home Assistant's login, through links in a notification. Dismissing
+the notification deletes the files: done with them, and nothing comes back."""
 
 from __future__ import annotations
 
@@ -58,6 +59,8 @@ class LogStore:
         self._received = 0
         self._size1 = 0  # the first file's size, in the upload under way
         self._unsub_expire: CALLBACK_TYPE | None = None
+        self._unsub_dismiss: CALLBACK_TYPE | None = None
+        self._dismissing = False  # our own dismissal, not the user's
 
     @property
     def _notification_id(self) -> str:
@@ -67,6 +70,9 @@ class LogStore:
         """After a restart: delete an expired log (and unfinished uploads),
         or link a kept one again (the notification and its links don't
         survive a restart)."""
+        self._unsub_dismiss = persistent_notification.async_register_callback(
+            self._hass, self._notifications_changed
+        )
         arrived = await self._hass.async_add_executor_job(self._tidy)
         if arrived is None:
             return
@@ -77,10 +83,36 @@ class LogStore:
 
     @callback
     def async_stop(self) -> None:
-        """Stop the expiry timer (the entry is unloading); the files stay."""
+        """The entry is unloading: stop the timer and stop watching the
+        notification; the files stay."""
+        self._stop_expiry()
+        if self._unsub_dismiss is not None:
+            self._unsub_dismiss()
+            self._unsub_dismiss = None
+
+    @callback
+    def _stop_expiry(self) -> None:
         if self._unsub_expire is not None:
             self._unsub_expire()
             self._unsub_expire = None
+
+    @callback
+    def _notifications_changed(
+        self,
+        update: persistent_notification.UpdateType,
+        notifications: dict[str, persistent_notification.Notification],
+    ) -> None:
+        """The user dismissed the notification: delete the files, so it isn't
+        posted again after a restart."""
+        if (
+            update != persistent_notification.UpdateType.REMOVED
+            or self._notification_id not in notifications
+            or self._dismissing
+        ):
+            return
+        _LOGGER.debug("%s: the log notification was dismissed", self._name)
+        self._stop_expiry()
+        self._hass.async_add_executor_job(self._delete_files)
 
     async def async_remove(self) -> None:
         """Delete the folder (the entry was deleted)."""
@@ -226,11 +258,12 @@ class LogStore:
         local = dt_util.as_local(expires).strftime("%Y-%m-%d %H:%M")
         persistent_notification.async_create(
             self._hass,
-            f"{links}\n\nUploaded {uploaded}; the files are deleted on {local}.",
+            f"{links}\n\nUploaded {uploaded}; the files are deleted on {local}, "
+            "or when you dismiss this.",
             title=f"{self._name}: log uploaded",
             notification_id=self._notification_id,
         )
-        self.async_stop()
+        self._stop_expiry()
         self._unsub_expire = async_track_point_in_utc_time(
             self._hass, self._expired, expires
         )
@@ -248,7 +281,9 @@ class LogStore:
         await self._async_delete()
 
     async def _async_delete(self) -> None:
+        self._dismissing = True
         persistent_notification.async_dismiss(self._hass, self._notification_id)
+        self._dismissing = False
         await self._hass.async_add_executor_job(self._delete_files)
         _LOGGER.debug("%s: the uploaded log was deleted", self._name)
 

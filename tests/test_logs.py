@@ -11,6 +11,7 @@ from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
 
+from homeassistant.components import persistent_notification
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
@@ -324,3 +325,53 @@ async def test_a_kept_log_after_a_restart(hass: HomeAssistant, hass_storage) -> 
     await hass.async_block_till_done()
     assert not volvo.exists()
     assert subaru.exists()
+
+
+async def test_dismissing_the_notification_deletes_the_log(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """Done with it: the files go, and no notification comes back after a
+    restart."""
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    await upload(client, b"old\n", b"new\n")
+    await hass.async_block_till_done()
+    notification_id = f"{DOMAIN}_log_{loaded.entry_id}"
+    files = folder(hass, loaded)
+    assert (files / "esphome.log").exists()
+    # Another notification going doesn't touch the log.
+    persistent_notification.async_create(hass, "other", notification_id="other")
+    persistent_notification.async_dismiss(hass, "other")
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert (files / "esphome.log").exists()
+    await hass.services.async_call(
+        "persistent_notification",
+        "dismiss",
+        {"notification_id": notification_id},
+        blocking=True,
+    )
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert not (files / "esphome.log").exists()
+    assert not (files / "esphome.log.1").exists()
+    with patch(
+        "homeassistant.components.persistent_notification.async_create"
+    ) as notify:
+        await hass.config_entries.async_reload(loaded.entry_id)
+        await hass.async_block_till_done()
+    notify.assert_not_called()
+
+
+async def test_the_day_later_deletion_is_not_taken_for_a_dismissal(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    await upload(client, b"", b"lines\n")
+    await hass.async_block_till_done()
+    files = folder(hass, loaded)
+    with patch.object(Path, "unlink", autospec=True, side_effect=Path.unlink) as unlink:
+        async_fire_time_changed(hass, dt_util.utcnow() + timedelta(hours=24, seconds=1))
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert not (files / "esphome.log").exists()
+    # Deleted once, by the timer: the dismissal it makes isn't the user's.
+    assert unlink.call_count == len(("esphome.log", "esphome.log.1"))
