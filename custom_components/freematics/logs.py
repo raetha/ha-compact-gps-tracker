@@ -220,10 +220,13 @@ class LogStore:
             f' target="_blank">{name}</a>'
             for name in names
         )
+        # Posted again after a restart (notifications don't survive one): the
+        # time it arrived says it's the same log, not a new upload.
+        uploaded = dt_util.as_local(arrived).strftime("%Y-%m-%d %H:%M")
         local = dt_util.as_local(expires).strftime("%Y-%m-%d %H:%M")
         persistent_notification.async_create(
             self._hass,
-            f"{links}\n\nThe files are deleted on {local}.",
+            f"{links}\n\nUploaded {uploaded}; the files are deleted on {local}.",
             title=f"{self._name}: log uploaded",
             notification_id=self._notification_id,
         )

@@ -314,6 +314,11 @@ async def test_a_kept_log_after_a_restart(hass: HomeAssistant, hass_storage) -> 
     assert not (subaru / "esphome.log").exists()
     assert notify.call_count == 1
     assert notify.call_args.kwargs["title"] == "Volvo: log uploaded"
+    # Posted again after the restart: when it arrived says it's the same log.
+    arrived = dt_util.as_local(
+        dt_util.utc_from_timestamp((volvo / "esphome.log").stat().st_mtime)
+    ).strftime("%Y-%m-%d %H:%M")
+    assert f"Uploaded {arrived};" in notify.call_args.args[1]
     # Deleting the dongle deletes its folder.
     await hass.config_entries.async_remove(entries[0].entry_id)
     await hass.async_block_till_done()
