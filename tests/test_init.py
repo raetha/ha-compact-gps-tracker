@@ -642,12 +642,15 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     await post(hass_client_no_auth, batch([stop], sequence=2))
     await hass.async_block_till_done()
     assert hass.states.get("sensor.volvo_fuel_level").state == "81"
-    assert hass.states.get("sensor.volvo_hybrid_battery").state == "51"
+    assert hass.states.get("sensor.volvo_high_voltage_battery").state == "51"
     assert float(hass.states.get("sensor.volvo_odometer").state) == 101070.4
     assert hass.states.get("binary_sensor.volvo_check_engine").state == "off"
     faults = hass.states.get("sensor.volvo_fault_codes")
     assert faults.state == "0" and faults.attributes["codes"] == []
     assert hass.states.get("sensor.volvo_vin").state == "WP0ZZZ99ZTS392124"
+    # Pending codes not asked for yet: unknown, not zero
+    pending = hass.states.get("sensor.volvo_pending_fault_codes")
+    assert pending.state == "unknown" and pending.attributes["codes"] == []
 
     # A later stop that read only some values keeps the others.
     later = {
@@ -657,14 +660,24 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
         "check_engine": True,
         "fault_count": 1,
         "fault_codes": "P0420",
+        "pending_codes": "P0300 P0301",
     }
     await post(hass_client_no_auth, batch([later], sequence=3))
     await hass.async_block_till_done()
     assert hass.states.get("sensor.volvo_fuel_level").state == "78"
-    assert hass.states.get("sensor.volvo_hybrid_battery").state == "51"
+    assert hass.states.get("sensor.volvo_high_voltage_battery").state == "51"
     assert hass.states.get("binary_sensor.volvo_check_engine").state == "on"
     faults = hass.states.get("sensor.volvo_fault_codes")
     assert faults.state == "1" and faults.attributes["codes"] == ["P0420"]
+    pending = hass.states.get("sensor.volvo_pending_fault_codes")
+    assert pending.state == "2" and pending.attributes["codes"] == ["P0300", "P0301"]
+
+    # Read again with none pending: cleared, the stored codes kept.
+    cleared = {"kind": "stop", "time": T + 3000, "pending_codes": ""}
+    await post(hass_client_no_auth, batch([cleared], sequence=4))
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.volvo_pending_fault_codes").state == "0"
+    assert hass.states.get("sensor.volvo_fault_codes").state == "1"
 
     # Kept across restarts: the entities come back at setup.
     await hass.config_entries.async_reload(loaded.entry_id)

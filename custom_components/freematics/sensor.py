@@ -193,6 +193,19 @@ VEHICLE_SENSORS: tuple[FreematicsSensorDescription, ...] = (
         attributes=lambda d: {"codes": d.vehicle.fault_codes if d.vehicle else []},
     ),
     FreematicsSensorDescription(
+        key="pending_fault_count",
+        translation_key="pending_fault_count",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: (
+            len(d.vehicle.pending_codes)
+            if d.vehicle and d.vehicle.pending_codes is not None
+            else None
+        ),
+        attributes=lambda d: {
+            "codes": (d.vehicle.pending_codes or []) if d.vehicle else []
+        },
+    ),
+    FreematicsSensorDescription(
         key="vin",
         translation_key="vin",
         entity_category=EntityCategory.DIAGNOSTIC,

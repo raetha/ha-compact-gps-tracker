@@ -274,7 +274,7 @@ rules:
       Device classes wherever Home Assistant has one (speed, distance,
       voltage, temperature, duration, signal strength, timestamp, moving,
       connectivity, battery, problem); heading, satellites, HDOP, fuel level,
-      fault codes and the VIN have none.
+      fault codes, pending fault codes and the VIN have none.
 
   entity-disabled-by-default:
     status: done
