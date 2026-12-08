@@ -115,8 +115,10 @@ def test_decodes_the_vehicle_values():
         "fault_count": 2,
         "fault_codes": "P0420 U0100",
         "vin": "WP0ZZZ99ZTS392124",
+        "pending_codes": "P0300",
     }
     (got,) = decode(batch([stop]))[1]
     assert (got.fuel_level, got.ev_battery, got.odometer_m) == (81, 20, 101_070_400)
     assert got.check_engine is True and got.fault_count == 2
     assert got.fault_codes == "P0420 U0100" and got.vin == "WP0ZZZ99ZTS392124"
+    assert got.pending_codes == "P0300"

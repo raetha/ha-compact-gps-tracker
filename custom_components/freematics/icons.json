@@ -78,6 +78,9 @@
       },
       "vin": {
         "default": "mdi:card-account-details-outline"
+      },
+      "pending_fault_count": {
+        "default": "mdi:car-clock"
       }
     },
     "switch": {

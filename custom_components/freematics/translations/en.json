@@ -106,7 +106,7 @@
         "name": "Fuel level"
       },
       "ev_battery": {
-        "name": "Hybrid battery"
+        "name": "High-voltage battery"
       },
       "odometer": {
         "name": "Odometer"
@@ -121,6 +121,14 @@
       },
       "vin": {
         "name": "VIN"
+      },
+      "pending_fault_count": {
+        "name": "Pending fault codes",
+        "state_attributes": {
+          "codes": {
+            "name": "Codes"
+          }
+        }
       }
     },
     "switch": {

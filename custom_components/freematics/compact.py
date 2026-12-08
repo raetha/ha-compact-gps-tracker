@@ -17,7 +17,7 @@ POSITION, ALTITUDE, BATTERY, EXTRAS = 0x04, 0x08, 0x10, 0x20
 TEMPERATURE, SIGNAL, IMPACT, NEXT_REPORT, MODEL, FIRMWARE = 1, 2, 3, 4, 5, 6
 TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
 FUEL_LEVEL, EV_BATTERY, ODOMETER, CHECK_ENGINE, FAULT_COUNT = 10, 11, 12, 13, 14
-VIN, FAULT_CODES = 15, 16
+VIN, FAULT_CODES, PENDING_CODES = 15, 16, 17
 
 
 LOG_CHUNK = 2  # a log chunk's first byte (a batch's is its version)
@@ -71,6 +71,7 @@ class Record:
     fault_count: int | None = None  # stored fault codes
     fault_codes: str | None = None  # space-separated, with a count above 0
     vin: str | None = None  # with the identity, again when it changes
+    pending_codes: str | None = None  # space-separated, "" for none; None: not read
 
 
 def _varint(data: bytes, pos: int) -> tuple[int, int]:
@@ -140,6 +141,8 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.vin = value.decode("ascii", "replace")
             case 16:
                 rec.fault_codes = value.decode("ascii", "replace")
+            case 17:
+                rec.pending_codes = value.decode("ascii", "replace")
             # Others are newer than this reader: skipped.
     return pos
 

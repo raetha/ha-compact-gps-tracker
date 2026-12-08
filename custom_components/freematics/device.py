@@ -165,6 +165,7 @@ class Vehicle:
     check_engine: bool | None = None
     fault_count: int | None = None
     fault_codes: list[str] = field(default_factory=list)
+    pending_codes: list[str] | None = None  # None until a reading asks for them
     vin: str | None = None
 
     def take(self, record: Record) -> bool:
@@ -180,6 +181,9 @@ class Vehicle:
         if record.fault_count is not None:
             self.fault_count = record.fault_count
             self.fault_codes = (record.fault_codes or "").split()
+            taken = True
+        if record.pending_codes is not None:
+            self.pending_codes = record.pending_codes.split()
             taken = True
         return taken
 
