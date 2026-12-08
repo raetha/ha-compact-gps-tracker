@@ -12,8 +12,8 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - The device's serial number: the 8-character ID Freematics' own firmware shows and reports for the dongle, worked out from the MAC address the dongle already sends (the dongle has no serial number of its own).
 - Each dongle is added with a name and gets its own webhook: Home Assistant Cloud's address when you subscribe, otherwise Home Assistant's external HTTPS address; Reconfigure shows it again.
 - Requests for a dongle that can't be reached: each waits for the dongle's next batch, even while it sleeps, and goes in the answer (a byte each). Request stay awake (timed) turns on the dongle's own timed Stay awake switch (30 minutes by default) once the dongle is on Wi-Fi, and turns itself off once sent. Request log upload has the dongle send its SD card log over Wi-Fi (asked on cellular, it waits for Wi-Fi; at most the last 2 MB of each file); Home Assistant keeps it for a day in its own folder per dongle, links it in a notification for download behind its login, then deletes it. Request OBD reading and Request OBD listen (off by default: for a dongle with the optional OBD packages) do what the dongle's own buttons do, over cellular too, sent once: a reading happens during a trip only (one asked while parked waits for the next trip), a listen at once for a minute; what they find goes to the dongle's log.
-- The log notification's links download the files: they open in a new tab (a plain link to Home Assistant's own address was taken as in-app navigation, and landed on the dashboard).
-- The webhook takes bodies up to 16 KB (log chunks of 8 KB), whole whether they arrive in pieces or through Home Assistant Cloud.
+- The log notification's links download the files, opening in a new tab.
+- The webhook takes bodies up to 64 KB (log chunks up to 48 KB, which the dongle streams from its card: few round trips through Home Assistant Cloud), whole whether they arrive in pieces or through Home Assistant Cloud.
 - A log upload goes on where it was after the dongle slept or lost Wi-Fi, rather than starting over (while Home Assistant hasn't restarted).
 - Diagnostics show the requests waiting and how log uploads went (chunks, bytes, sizes, refusals and why), and a refused chunk is logged as a warning.
 - A device tracker per dongle, with an accuracy estimated from the fix's HDOP, and speed, heading, altitude, battery voltage, satellites, HDOP and last report sensors.
@@ -28,11 +28,6 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - Batches are compact (about 11 bytes a record, with extras in tagged fields that older versions skip, sent as base64 text so they pass through Home Assistant Cloud) and answered with an empty 200 unless a request waits (a letter each), keeping the dongle's cellular data low; a batch sent again because its answer was lost is taken once.
 - The last state survives restarts. Diagnostics are safe to post (the webhook ID is redacted and no coordinates are included) and show the batches and records received, batches missed, repeats, and how late the newest batch arrived; debug logging logs every batch and record.
 
-[Unreleased]: https://github.com/raetha/ha-freematics/commits/dev
-
-### Changed
-
-- Log uploads take chunks up to 48 KB (64 KB as text), which the dongle now sends, streamed from its card: six times fewer round trips through Home Assistant Cloud than 8 KB chunks.
 
 ### Internal
 
@@ -47,3 +42,5 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - The license names the copyright holder as Elias Hunt (raetha).
 - A review checklist and log (`docs/audits.md`).
 - Lint settings trimmed to the rules the project uses (unused imports and import order are checked in the tests too); ruff 0.17.6.
+
+[Unreleased]: https://github.com/raetha/ha-freematics/commits/dev
