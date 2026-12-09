@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_entry_flow
 
 from .compact import CompactError, LogChunk, decode_body
-from .const import CONF_WEBHOOK_ID, DOMAIN, MAX_BODY
+from .const import CONF_WEBHOOK_ID, DOMAIN, MAX_BODY, OFFER_REQUEST
 from .device import FreematicsDevice
 from .logs import LogStore, async_register_view
 
@@ -61,6 +61,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
             body += part
             if len(body) > MAX_BODY:
                 return web.Response(status=413)
+        if body == OFFER_REQUEST:
+            # The dongle is ready to download its firmware update: its link
+            offer = device.async_offer()
+            return web.Response(status=200, text=offer) if offer else web.Response(status=404)
         try:
             decoded = decode_body(body)
         except CompactError as err:

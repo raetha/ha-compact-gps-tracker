@@ -45,6 +45,19 @@ DEFAULT_MODEL: Final = "ONE+"  # until the dongle says which
 REQUEST_KEEP_AWAKE: Final = "A"
 # Upload the log (over Wi-Fi): sent with every answer until the log is here
 REQUEST_UPLOAD_LOG: Final = "L"
+# Install the uploaded firmware image, over any network or over Wi-Fi only:
+# sent with every answer, the image's MD5 and link on a second line, until the
+# dongle reports running it (only with its uplink-ha-firmware.yaml)
+REQUEST_UPDATE: Final = "U"
+REQUEST_UPDATE_WIFI: Final = "W"
+REQUESTS_UPDATE: Final = frozenset({REQUEST_UPDATE, REQUEST_UPDATE_WIFI})
 # Requests the dongle acts on when it gets them: dropped once sent
 REQUESTS_ONCE: Final = frozenset({REQUEST_KEEP_AWAKE})
-KNOWN_REQUESTS: Final = frozenset({REQUEST_UPLOAD_LOG, *REQUESTS_ONCE})
+KNOWN_REQUESTS: Final = frozenset({REQUEST_UPLOAD_LOG, *REQUESTS_UPDATE, *REQUESTS_ONCE})
+
+# The dongle's request for the waiting firmware update's MD5 and link: a body
+# of its own (not base64, so never a batch)
+OFFER_REQUEST: Final = b"?F"
+
+# Options: whether a firmware update may download over cellular
+CONF_UPDATE_OVER_CELLULAR: Final = "update_over_cellular"

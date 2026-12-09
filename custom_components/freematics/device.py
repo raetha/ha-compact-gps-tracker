@@ -27,6 +27,7 @@ from .const import (
     KNOWN_REQUESTS,
     LIVE_WINDOW,
     REQUESTS_ONCE,
+    REQUESTS_UPDATE,
     SLEEP_GRACE,
     UNAVAILABLE_AFTER,
 )
@@ -219,6 +220,11 @@ class FreematicsDevice:
         # What the dongle says it is, once per boot
         self.model: str | None = None
         self.firmware: str | None = None
+        # The running firmware image's ID (only from dongles that take updates)
+        self.image: str | None = None
+        # While an install waits: the offer's "<md5> <url>" (firmware.py), or
+        # None when it can't be offered
+        self.firmware_offer: Callable[[], str | None] | None = None
         # Its MAC address: the connection that links this device with the
         # ESPHome integration's device for the same dongle
         self.mac: str | None = None
@@ -341,6 +347,7 @@ class FreematicsDevice:
         self.sleeping_until = data.get("sleeping_until")
         self.model = data.get("model")
         self.firmware = data.get("firmware")
+        self.image = data.get("image")
         self.mac = data.get("mac")
         if (trip := data.get("trip")) is not None:
             self.trip = Trip(**trip)
@@ -366,6 +373,7 @@ class FreematicsDevice:
             "sleeping_until": self.sleeping_until,
             "model": self.model,
             "firmware": self.firmware,
+            "image": self.image,
             "mac": self.mac,
             "trip": asdict(self.trip) if self.trip else None,
             "last_trip": asdict(self.last_trip) if self.last_trip else None,
@@ -435,6 +443,21 @@ class FreematicsDevice:
             _LOGGER.info("%s was asked: %s", self._name, "".join(sorted(sent)))
             self._changed()
         return answer
+
+    @callback
+    def async_offer(self) -> str | None:
+        """The answer to the dongle's request for the firmware offer, once it's
+        ready to download: the letter, then "<md5> <url>" on a second line.
+        None when no install waits, or the image can't be offered. Asked for
+        only then, so a request waiting days for Wi-Fi costs each answer one
+        letter, not the link."""
+        letters = "".join(sorted(self.requests & REQUESTS_UPDATE))
+        if not letters or self.firmware_offer is None:
+            return None
+        if (line := self.firmware_offer()) is None:
+            return None
+        _LOGGER.info("%s asked for its firmware update: offered", self._name)
+        return f"{letters}\n{line}"
 
     @callback
     def _changed(self) -> None:
@@ -531,6 +554,8 @@ class FreematicsDevice:
             if record.firmware is not None and record.firmware != self.firmware:
                 self.firmware = record.firmware
                 identity_changed = True
+            if record.image is not None:
+                self.image = record.image
             if record.mac is not None and record.mac != self.mac:
                 self.mac = record.mac
                 identity_changed = True
