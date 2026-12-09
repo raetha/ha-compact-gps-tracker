@@ -124,10 +124,12 @@ rules:
   # ── Silver ────────────────────────────────────────────────────────────────
 
   action-exceptions:
-    status: exempt
+    status: done
     comment: >
-      No service actions; the only entities that take an action are the
-      request switches, which set a flag in memory that can't fail.
+      Installing a firmware update raises a translated HomeAssistantError
+      when the dongle couldn't download the image (no external HTTPS address,
+      or one too long for it); tested. The request switches set a flag in
+      memory that can't fail.
 
   config-entry-unloading:
     status: done
@@ -136,9 +138,11 @@ rules:
       saves the state; tested.
 
   docs-configuration-parameters:
-    status: exempt
+    status: done
     comment: >
-      No options flow. The dongle's own settings are documented with its
+      The options (a firmware image to upload, updates over cellular,
+      removing the image) are described in the README and in the form's
+      field descriptions. The dongle's own settings are documented with its
       firmware (ESPHome for Freematics).
 
   docs-installation-parameters:
@@ -290,10 +294,11 @@ rules:
       translations/en.json are identical.
 
   exception-translations:
-    status: exempt
+    status: done
     comment: >
-      The integration raises no exceptions to the user: the flow's outcomes
-      are translated aborts, and a bad batch is an HTTP 400 to the dongle.
+      The update entity's install errors use the exceptions section of
+      strings.json; the flows' outcomes are translated aborts and form
+      errors, and a bad batch is an HTTP 400 to the dongle.
 
   icon-translations:
     status: done

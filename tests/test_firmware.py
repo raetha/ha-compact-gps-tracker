@@ -1,0 +1,415 @@
+"""Firmware updates: the uploaded image, the update entity, the link the
+dongle asks for, and the download."""
+
+from __future__ import annotations
+
+import base64
+import hashlib
+import itertools
+import logging
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
+from pathlib import Path
+from typing import Any
+from unittest.mock import patch
+
+import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.exceptions import HomeAssistantError
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.freematics import firmware
+from custom_components.freematics.const import (
+    CONF_FIRMWARE,
+    CONF_REMOVE_FIRMWARE,
+    CONF_UPDATE_OVER_CELLULAR,
+    DOMAIN,
+)
+from custom_components.freematics.diagnostics import (
+    async_get_config_entry_diagnostics,
+)
+from custom_components.freematics.firmware import FirmwareError, read_image
+
+from .conftest import WEBHOOK_ID
+from .encode import batch
+
+URL = f"/api/webhook/{WEBHOOK_ID}"
+T = int(time.time()) // 60 * 60 - 3600
+EXTERNAL = "https://ha.example.com"
+RUNNING = "00112233445566ff"
+NEW = "a1b2c3d4e5f60718"
+ENTITY = "update.volvo_firmware"
+FILE_ID = "0b6e4d6a-6b0e-4a43-9f2d-6c1e2d3f4a5b"
+# Each batch newer than the last: a record no newer is taken as a repeat
+_times = itertools.count(T)
+
+
+def image(image_id: str = NEW, project: str = "volvo", size: int = 4096) -> bytes:
+    """An ESP32 app image as Device Builder's OTA download has it."""
+    desc = bytearray(176)
+    desc[0:4] = b"\x32\x54\xcd\xab"
+    desc[16:21] = b"0.1.0"
+    desc[48 : 48 + len(project)] = project.encode()
+    desc[80:88] = b"00:04:12"
+    desc[96:107] = b"Dec  9 2026"
+    desc[144:152] = bytes.fromhex(image_id)
+    head = bytes([0xE9]) + bytes(31)
+    data = head + bytes(desc)
+    return data + bytes(size - len(data))
+
+
+async def post(client, body: bytes, raw: bool = False):
+    """Post as the dongle does: base64 text."""
+    return await client.post(URL, data=body if raw else base64.b64encode(body))
+
+
+async def report(client, image_id: str = RUNNING, **extra: Any) -> str:
+    """A batch carrying the dongle's identity; the answer's text."""
+    record = {"kind": "heartbeat", "time": next(_times), "image": image_id, **extra}
+    response = await post(client, batch([record]))
+    assert response.status == 200
+    return await response.text()
+
+
+@contextmanager
+def uploaded(tmp_path: Path, data: bytes) -> Iterator[None]:
+    """file_upload's uploaded file, faked."""
+    path = tmp_path / "upload.bin"
+    path.write_bytes(data)
+
+    @contextmanager
+    def process(hass: HomeAssistant, file_id: str) -> Iterator[Path]:
+        assert file_id == FILE_ID
+        yield path
+
+    with patch(
+        "custom_components.freematics.config_flow.process_uploaded_file", process
+    ):
+        yield
+
+
+async def options(
+    hass: HomeAssistant, entry: MockConfigEntry, user_input: dict[str, Any]
+) -> dict[str, Any]:
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    assert result["type"] is FlowResultType.FORM
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], user_input
+    )
+
+
+async def upload(
+    hass: HomeAssistant,
+    entry: MockConfigEntry,
+    tmp_path: Path,
+    data: bytes,
+    over_cellular: bool = False,
+) -> dict[str, Any]:
+    with uploaded(tmp_path, data):
+        return await options(
+            hass,
+            entry,
+            {CONF_FIRMWARE: FILE_ID, CONF_UPDATE_OVER_CELLULAR: over_cellular},
+        )
+
+
+async def install(hass: HomeAssistant) -> None:
+    await hass.services.async_call(
+        "update", "install", {"entity_id": ENTITY}, blocking=True
+    )
+
+
+@pytest.fixture
+async def external(hass: HomeAssistant) -> None:
+    """Home Assistant at an external HTTPS address."""
+    await hass.config.async_update(external_url=EXTERNAL)
+
+
+def test_read_image() -> None:
+    assert read_image(image()) == (NEW, "volvo", "Dec  9 2026 00:04:12")
+    for bad in (b"", image()[:100], b"\x00" + image()[1:]):
+        with pytest.raises(FirmwareError, match="not_an_image"):
+            read_image(bad)
+    broken = bytearray(image())
+    broken[32] = 0
+    with pytest.raises(FirmwareError, match="not_an_image"):
+        read_image(bytes(broken))
+    with pytest.raises(FirmwareError, match="image_too_large"):
+        read_image(image(size=firmware.MAX_IMAGE_SIZE + 1))
+
+
+async def test_no_entity_until_the_dongle_reports_its_image(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """Dongles without the firmware package get no update entity."""
+    client = await hass_client_no_auth()
+    response = await post(client, batch([{"kind": "heartbeat", "time": T - 60}]))
+    assert response.status == 200
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY) is None
+    await report(client)
+    await hass.async_block_till_done()
+    state = hass.states.get(ENTITY)
+    # Nothing uploaded: the running image is the latest
+    assert state.state == "off"
+    assert state.attributes["installed_version"] == RUNNING[:8]
+    assert state.attributes["latest_version"] == RUNNING[:8]
+    assert state.attributes["title"] is None
+
+
+async def test_an_update_from_upload_to_install(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level(logging.INFO)
+    client = await hass_client_no_auth()
+    assert await report(client, firmware="0.1.0+ff6a429") == ""
+    await hass.async_block_till_done()
+    data = image()
+    result = await upload(hass, loaded, tmp_path, data)
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert loaded.options == {CONF_UPDATE_OVER_CELLULAR: False}
+    await hass.async_block_till_done()
+    state = hass.states.get(ENTITY)
+    assert state.state == "on"
+    assert state.attributes["installed_version"] == "0.1.0+ff6a429 (00112233)"
+    assert state.attributes["latest_version"] == "Dec 9 2026 00:04:12 (a1b2c3d4)"
+    assert state.attributes["title"] == "volvo"
+    assert state.attributes["in_progress"] is False
+
+    # Nothing waits: the dongle's request for the link finds nothing
+    response = await post(client, b"?F")
+    assert response.status == 404
+
+    await install(hass)
+    assert hass.states.get(ENTITY).attributes["in_progress"] is True
+    # Each answer carries the letter, never the link: Wi-Fi only by default
+    assert await report(client) == "W"
+    assert await report(client) == "W"
+    response = await post(client, b"?F")
+    assert response.status == 200
+    letters, line = (await response.text()).split("\n")
+    md5, link = line.split(" ")
+    assert letters == "W"
+    assert md5 == hashlib.md5(data).hexdigest()
+    assert link.startswith(f"{EXTERNAL}/api/freematics_firmware/")
+    assert len(link) <= firmware.MAX_URL
+    # The key in the link is never logged: it opens an image with secrets
+    assert link.rsplit("/", 1)[1] not in caplog.text
+
+    download = await client.get(link.removeprefix(EXTERNAL))
+    assert download.status == 200
+    assert await download.read() == data
+    assert (await client.get("/api/freematics_firmware/nope")).status == 404
+
+    # The dongle restarts into it and says so with its identity
+    assert await report(client, NEW, firmware="0.1.0+ff6a429") == ""
+    await hass.async_block_till_done()
+    state = hass.states.get(ENTITY)
+    assert state.state == "off"
+    assert state.attributes["in_progress"] is False
+    assert state.attributes["installed_version"] == "Dec 9 2026 00:04:12 (a1b2c3d4)"
+    assert "runs its firmware update" in caplog.text
+
+
+async def test_over_cellular_and_changing_it_while_waiting(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+) -> None:
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image(), over_cellular=True)
+    await install(hass)
+    assert await report(client) == "U"
+    result = await options(hass, loaded, {CONF_UPDATE_OVER_CELLULAR: False})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert await report(client) == "W"
+    # The same choice again: nothing changes
+    await options(hass, loaded, {CONF_UPDATE_OVER_CELLULAR: False})
+    assert await report(client) == "W"
+
+
+async def test_an_older_image_rolls_back(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+) -> None:
+    """Any image other than the running one is an update, older or not."""
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image(RUNNING))
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "off"  # it already runs it
+    await report(client, NEW)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "on"
+
+
+async def test_install_refused(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, tmp_path: Path
+) -> None:
+    client = await hass_client_no_auth()
+    await report(client)
+    await hass.async_block_till_done()
+    # Nothing uploaded: Home Assistant itself refuses (nothing newer)
+    with pytest.raises(HomeAssistantError):
+        await install(hass)
+    await upload(hass, loaded, tmp_path, image())
+    # No external address: the dongle couldn't download it
+    with pytest.raises(HomeAssistantError) as err:
+        await install(hass)
+    assert err.value.translation_key == "update_no_external_url"
+    await hass.config.async_update(external_url="https://" + "x" * 150 + ".example")
+    with pytest.raises(HomeAssistantError) as err:
+        await install(hass)
+    assert err.value.translation_key == "update_url_too_long"
+    assert await report(client) == ""
+
+
+async def test_an_offer_that_cant_be_made_warns_once(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    await install(hass)
+    await hass.config.async_update(external_url=None)
+    caplog.set_level(logging.WARNING)
+    for _ in range(2):
+        assert (await post(client, b"?F")).status == 404
+    assert caplog.text.count("can't be offered") == 1
+    await hass.config.async_update(external_url=EXTERNAL)
+    assert (await post(client, b"?F")).status == 200
+
+
+async def test_options_refuse_what_isnt_an_image(
+    hass: HomeAssistant, loaded: MockConfigEntry, tmp_path: Path
+) -> None:
+    result = await upload(hass, loaded, tmp_path, b"not an image")
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {CONF_FIRMWARE: "not_an_image"}
+    assert loaded.runtime_data.updates.image is None
+
+
+async def test_removing_the_image_withdraws_the_install(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+) -> None:
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    await install(hass)
+    path = loaded.runtime_data.updates.path
+    assert path.is_file()
+    result = await options(
+        hass,
+        loaded,
+        {CONF_UPDATE_OVER_CELLULAR: False, CONF_REMOVE_FIRMWARE: True},
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
+    assert not path.is_file()
+    assert await report(client) == ""
+    state = hass.states.get(ENTITY)
+    assert state.state == "off"
+    assert state.attributes["latest_version"] == RUNNING[:8]
+
+
+async def test_the_image_survives_a_restart(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+) -> None:
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    await install(hass)
+    assert await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).attributes["latest_version"].endswith("(a1b2c3d4)")
+    response = await post(client, b"?F")
+    assert response.status == 200
+    link = (await response.text()).split(" ")[1]
+    assert (await client.get(link.removeprefix(EXTERNAL))).status == 200
+    # Unloaded: no longer served
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert loaded.state is ConfigEntryState.NOT_LOADED
+    assert (await client.get(link.removeprefix(EXTERNAL))).status == 404
+
+
+async def test_a_stored_image_whose_file_is_gone(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, tmp_path: Path
+) -> None:
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    loaded.runtime_data.updates.path.unlink()
+    assert await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    assert loaded.runtime_data.updates.image is None
+
+
+async def test_removing_the_entry_deletes_the_image(
+    hass: HomeAssistant, loaded: MockConfigEntry, tmp_path: Path
+) -> None:
+    await upload(hass, loaded, tmp_path, image())
+    path = loaded.runtime_data.updates.path
+    assert path.is_file()
+    assert await hass.config_entries.async_remove(loaded.entry_id)
+    assert not path.is_file()
+
+
+async def test_diagnostics_show_the_image_not_its_link(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    tmp_path: Path,
+) -> None:
+    client = await hass_client_no_auth()
+    assert (await async_get_config_entry_diagnostics(hass, loaded))[
+        "uploaded_image"
+    ] is None
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    diag = await async_get_config_entry_diagnostics(hass, loaded)
+    assert diag["image"] == RUNNING
+    assert diag["uploaded_image"] == {
+        "image_id": NEW,
+        "size": 4096,
+        "project": "volvo",
+        "built": "Dec  9 2026 00:04:12",
+    }
+    assert loaded.runtime_data.updates.image.key not in str(diag)
+
+
+async def test_the_link_request_is_not_a_batch() -> None:
+    """A batch's base64 starts with its version byte's: "A"."""
+    assert base64.b64encode(b"?F") == b"P0Y="
+    assert base64.b64encode(batch([{"kind": "heartbeat", "time": T}]))[:1] == b"A"
+
+
+@pytest.mark.parametrize("domain", [DOMAIN])
+def test_view_url_has_the_domain(domain: str) -> None:
+    assert firmware.VIEW_URL.startswith(f"/api/{domain}_firmware/")

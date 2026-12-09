@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from base64 import b64encode
 from typing import Final
 
 DOMAIN: Final = "freematics"
@@ -46,18 +47,24 @@ REQUEST_KEEP_AWAKE: Final = "A"
 # Upload the log (over Wi-Fi): sent with every answer until the log is here
 REQUEST_UPLOAD_LOG: Final = "L"
 # Install the uploaded firmware image, over any network or over Wi-Fi only:
-# sent with every answer, the image's MD5 and link on a second line, until the
-# dongle reports running it (only with its uplink-ha-firmware.yaml)
+# sent with every answer until the dongle reports running it (only with its
+# uplink-ha-firmware.yaml); the dongle asks for the image's link once it can
+# download it (OFFER_REQUEST)
 REQUEST_UPDATE: Final = "U"
 REQUEST_UPDATE_WIFI: Final = "W"
 REQUESTS_UPDATE: Final = frozenset({REQUEST_UPDATE, REQUEST_UPDATE_WIFI})
 # Requests the dongle acts on when it gets them: dropped once sent
 REQUESTS_ONCE: Final = frozenset({REQUEST_KEEP_AWAKE})
-KNOWN_REQUESTS: Final = frozenset({REQUEST_UPLOAD_LOG, *REQUESTS_UPDATE, *REQUESTS_ONCE})
+KNOWN_REQUESTS: Final = frozenset(
+    {REQUEST_UPLOAD_LOG, *REQUESTS_UPDATE, *REQUESTS_ONCE}
+)
 
-# The dongle's request for the waiting firmware update's MD5 and link: a body
-# of its own (not base64, so never a batch)
-OFFER_REQUEST: Final = b"?F"
+# The dongle's request for the waiting firmware update's MD5 and link: "?F",
+# base64-encoded like every body (a batch's would start "A", its version byte)
+OFFER_REQUEST: Final = b64encode(b"?F")
 
-# Options: whether a firmware update may download over cellular
+# Options: a firmware image to upload, whether it may download over cellular,
+# and removing the uploaded image
+CONF_FIRMWARE: Final = "firmware"
 CONF_UPDATE_OVER_CELLULAR: Final = "update_over_cellular"
+CONF_REMOVE_FIRMWARE: Final = "remove_firmware"

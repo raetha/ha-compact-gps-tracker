@@ -1,9 +1,10 @@
 """Firmware updates for a dongle that rarely sees Device Builder on Wi-Fi: an
 admin uploads the image (Device Builder's "OTA format" download) in the
 options; it's kept in the dongle's folder and served at a link with a random
-key, which goes to the dongle in the answer to its batches while an install
-waits. The link isn't Home Assistant Cloud's webhook relay, which can't carry a
-binary download, but Home Assistant's own external address."""
+key. While an install waits, each answer to the dongle carries a letter; once
+it can download, the dongle asks for the link, which goes only to it. The link
+isn't Home Assistant Cloud's webhook relay, which can't carry a binary
+download, but Home Assistant's own external address."""
 
 from __future__ import annotations
 
@@ -94,6 +95,7 @@ class FirmwareStore:
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.firmware"
         )
         self.image: Image | None = None
+        self._warned: str | None = None  # why the image couldn't be offered, last time
 
     @property
     def path(self) -> Path:
@@ -101,10 +103,14 @@ class FirmwareStore:
 
     async def async_load(self) -> None:
         """Restore the uploaded image, if its file is still there."""
-        data = await self._store.async_load()
-        if data and await self._hass.async_add_executor_job(self.path.is_file):
+        if not (data := await self._store.async_load()):
+            return
+        if await self._hass.async_add_executor_job(self._image_kept):
             self.image = Image(**data)
             self._hass.data.setdefault(DATA_KEYS, {})[self.image.key] = self.path
+
+    def _image_kept(self) -> bool:
+        return self.path.is_file()
 
     async def async_set(self, data: bytes) -> Image:
         """Keep a new image (FirmwareError when it isn't one), replacing any."""
@@ -152,8 +158,8 @@ class FirmwareStore:
         """The image's link: Home Assistant's external HTTPS address (Home
         Assistant Cloud's remote access counts, its webhook relay doesn't).
         FirmwareError when there's none, or it's too long for the dongle."""
-        if self.image is None:
-            raise FirmwareError("no_image")
+        # Installing needs an image, and removing it withdraws the install
+        assert self.image is not None
         try:
             base = get_url(
                 self._hass,
@@ -170,12 +176,16 @@ class FirmwareStore:
         return url
 
     def offer(self) -> str | None:
-        """The answer's second line while an install waits: "<md5> <url>"."""
+        """The second line of the answer to the dongle's request for the link:
+        "<md5> <url>"; None when it can't be offered."""
         try:
             url = self.url()
         except FirmwareError as err:
-            _LOGGER.warning("The firmware update can't be offered: %s", err)
+            if str(err) != self._warned:
+                _LOGGER.warning("The firmware update can't be offered: %s", err)
+                self._warned = str(err)
             return None
+        self._warned = None
         assert self.image is not None  # url() needs one
         return f"{self.image.md5} {url}"
 
@@ -205,4 +215,3 @@ class FirmwareView(HomeAssistantView):
         return web.FileResponse(
             path, headers={hdrs.CONTENT_TYPE: "application/octet-stream"}
         )
-

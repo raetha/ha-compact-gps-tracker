@@ -11,9 +11,11 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_entry_flow
 
+from . import firmware
 from .compact import CompactError, LogChunk, decode_body
 from .const import CONF_WEBHOOK_ID, DOMAIN, MAX_BODY, OFFER_REQUEST
 from .device import FreematicsDevice
+from .firmware import FirmwareStore
 from .logs import LogStore, async_register_view
 
 _LOGGER = logging.getLogger(__name__)
@@ -24,6 +26,7 @@ PLATFORMS = [
     Platform.EVENT,
     Platform.SENSOR,
     Platform.SWITCH,
+    Platform.UPDATE,
 ]
 
 type FreematicsConfigEntry = ConfigEntry[FreematicsDevice]
@@ -41,6 +44,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
     """Set up a dongle: restore its state and listen on its webhook."""
     device = FreematicsDevice(hass, entry.entry_id, entry.title)
     await device.async_load()
+    updates = FirmwareStore(hass, entry.entry_id)
+    await updates.async_load()
+    device.updates = updates
+    firmware.async_register_view(hass)
+    entry.async_on_unload(updates.async_stop)
     entry.runtime_data = device
     device.async_start()
     entry.async_on_unload(device.async_stop)
@@ -63,8 +71,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
                 return web.Response(status=413)
         if body == OFFER_REQUEST:
             # The dongle is ready to download its firmware update: its link
-            offer = device.async_offer()
-            return web.Response(status=200, text=offer) if offer else web.Response(status=404)
+            if offer := device.async_offer():
+                return web.Response(status=200, text=offer)
+            return web.Response(status=404)
         try:
             decoded = decode_body(body)
         except CompactError as err:
@@ -108,3 +117,4 @@ async def async_remove_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) 
     device = FreematicsDevice(hass, entry.entry_id)
     await device.async_remove()
     await LogStore(hass, entry.entry_id, entry.title, device).async_remove()
+    await FirmwareStore(hass, entry.entry_id).async_remove()

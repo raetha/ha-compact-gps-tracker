@@ -8,7 +8,7 @@ from collections import Counter
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
@@ -26,13 +26,35 @@ from .const import (
     EVENT_TRIP_STOPPED,
     KNOWN_REQUESTS,
     LIVE_WINDOW,
+    REQUEST_UPDATE,
+    REQUEST_UPDATE_WIFI,
     REQUESTS_ONCE,
     REQUESTS_UPDATE,
     SLEEP_GRACE,
     UNAVAILABLE_AFTER,
 )
 
+if TYPE_CHECKING:
+    from .firmware import FirmwareStore
+
 _LOGGER = logging.getLogger(__name__)
+
+
+def _when(
+    ready: bool, waiting: list[CALLBACK_TYPE], add_entities: CALLBACK_TYPE
+) -> CALLBACK_TYPE:
+    """Call add_entities now when ready, else keep it in waiting (called by
+    the batch that makes it ready). Returns a cancel."""
+    if ready:
+        add_entities()
+        return lambda: None
+    waiting.append(add_entities)
+
+    def cancel() -> None:
+        if add_entities in waiting:
+            waiting.remove(add_entities)
+
+    return cancel
 
 
 def freematics_id(mac: str) -> str:
@@ -222,9 +244,8 @@ class FreematicsDevice:
         self.firmware: str | None = None
         # The running firmware image's ID (only from dongles that take updates)
         self.image: str | None = None
-        # While an install waits: the offer's "<md5> <url>" (firmware.py), or
-        # None when it can't be offered
-        self.firmware_offer: Callable[[], str | None] | None = None
+        # The firmware image uploaded for it (set up by the entry)
+        self.updates: FirmwareStore | None = None
         # Its MAC address: the connection that links this device with the
         # ESPHome integration's device for the same dongle
         self.mac: str | None = None
@@ -233,6 +254,7 @@ class FreematicsDevice:
         # None until the dongle sends a vehicle value (only with obd-read.yaml)
         self.vehicle: Vehicle | None = None
         self._vehicle_waiting: list[CALLBACK_TYPE] = []
+        self._image_waiting: list[CALLBACK_TYPE] = []
         self.batches = 0
         self.records = 0
         self.repeats = 0
@@ -386,16 +408,13 @@ class FreematicsDevice:
         """Call add_entities once the dongle has sent a vehicle value: at once
         if it has, else with the first batch that has one. Dongles without the
         OBD package get no vehicle entities. Returns a cancel."""
-        if self.vehicle is not None:
-            add_entities()
-            return lambda: None
-        self._vehicle_waiting.append(add_entities)
+        return _when(self.vehicle is not None, self._vehicle_waiting, add_entities)
 
-        def cancel() -> None:
-            if add_entities in self._vehicle_waiting:
-                self._vehicle_waiting.remove(add_entities)
-
-        return cancel
+    @callback
+    def async_when_image(self, add_entities: CALLBACK_TYPE) -> CALLBACK_TYPE:
+        """The same once the dongle has reported its running firmware image:
+        dongles without the firmware update package get no update entity."""
+        return _when(self.image is not None, self._image_waiting, add_entities)
 
     @callback
     def async_add_listener(self, update: CALLBACK_TYPE) -> CALLBACK_TYPE:
@@ -430,6 +449,39 @@ class FreematicsDevice:
         self._changed()
 
     @callback
+    def async_request_update(self, over_cellular: bool | None) -> None:
+        """Ask the dongle to install the uploaded image, over any network or
+        over Wi-Fi only; None withdraws the request."""
+        if over_cellular is None:
+            letter = None
+        else:
+            letter = REQUEST_UPDATE if over_cellular else REQUEST_UPDATE_WIFI
+        if self.requests & REQUESTS_UPDATE == ({letter} if letter else set()):
+            return
+        self.requests -= REQUESTS_UPDATE
+        if letter:
+            self.requests.add(letter)
+            _LOGGER.info(
+                "%s: firmware update waits for the dongle (%s)",
+                self._name,
+                "any network" if over_cellular else "Wi-Fi only",
+            )
+        else:
+            _LOGGER.info("%s: firmware update withdrawn", self._name)
+        self._changed()
+
+    @property
+    def update_waiting(self) -> bool:
+        """Whether an install waits for the dongle."""
+        return bool(self.requests & REQUESTS_UPDATE)
+
+    @callback
+    def async_firmware_changed(self) -> None:
+        """The uploaded image changed: update the entities."""
+        for update in list(self._update_listeners):
+            update()
+
+    @callback
     def async_answer(self) -> str:
         """The answer to a batch just taken: the requests waiting, as letters.
 
@@ -452,12 +504,27 @@ class FreematicsDevice:
         only then, so a request waiting days for Wi-Fi costs each answer one
         letter, not the link."""
         letters = "".join(sorted(self.requests & REQUESTS_UPDATE))
-        if not letters or self.firmware_offer is None:
+        if not letters or self.updates is None:
             return None
-        if (line := self.firmware_offer()) is None:
+        if (line := self.updates.offer()) is None:
             return None
         _LOGGER.info("%s asked for its firmware update: offered", self._name)
         return f"{letters}\n{line}"
+
+    @callback
+    def _update_installed(self) -> None:
+        """The dongle runs the uploaded image: its install no longer waits."""
+        updates = self.updates
+        if (
+            self.update_waiting
+            and updates is not None
+            and updates.image is not None
+            and self.image == updates.image.image_id
+        ):
+            self.requests -= REQUESTS_UPDATE
+            _LOGGER.info(
+                "%s runs its firmware update (%s)", self._name, updates.image.label
+            )
 
     @callback
     def _changed(self) -> None:
@@ -495,6 +562,7 @@ class FreematicsDevice:
         events: list[DeviceEvent] = []
         identity_changed = False
         vehicle_found = False
+        image_found = False
         taken = 0
         for record in records:
             # A trip's start is dated when the car started moving, which can
@@ -555,7 +623,9 @@ class FreematicsDevice:
                 self.firmware = record.firmware
                 identity_changed = True
             if record.image is not None:
+                image_found |= self.image is None
                 self.image = record.image
+                self._update_installed()
             if record.mac is not None and record.mac != self.mac:
                 self.mac = record.mac
                 identity_changed = True
@@ -600,6 +670,10 @@ class FreematicsDevice:
             self._update_device_registry()
         if vehicle_found:
             waiting, self._vehicle_waiting = self._vehicle_waiting, []
+            for add_entities in waiting:
+                add_entities()
+        if image_found:
+            waiting, self._image_waiting = self._image_waiting, []
             for add_entities in waiting:
                 add_entities()
         for event in events:
