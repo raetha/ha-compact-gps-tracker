@@ -11,7 +11,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.freematics.const import CONF_CLOUDHOOK, CONF_WEBHOOK_ID, DOMAIN
+from custom_components.compact_gps_tracker.const import (
+    CONF_CLOUDHOOK,
+    CONF_WEBHOOK_ID,
+    DOMAIN,
+)
 
 WEBHOOK_ID = "0123456789abcdef"
 

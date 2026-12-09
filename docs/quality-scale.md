@@ -1,6 +1,6 @@
 # Quality scale
 
-The integration meets every rule of Home Assistant's [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) up to and including Platinum. `custom_components/freematics/quality_scale.yaml` records each rule's status (`done`, `exempt` or `todo`) and how it's met or why it doesn't apply. The tier is our own assessment: Home Assistant reviews only core integrations.
+The integration meets every rule of Home Assistant's [integration quality scale](https://developers.home-assistant.io/docs/core/integration-quality-scale/) up to and including Platinum. `custom_components/compact_gps_tracker/quality_scale.yaml` records each rule's status (`done`, `exempt` or `todo`) and how it's met or why it doesn't apply. The tier is our own assessment: Home Assistant reviews only core integrations.
 
 ## What's checked automatically
 

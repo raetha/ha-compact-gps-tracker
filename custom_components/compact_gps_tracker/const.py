@@ -1,11 +1,11 @@
-"""Constants for the Freematics integration."""
+"""Constants for the Compact GPS Tracker integration."""
 
 from __future__ import annotations
 
 from base64 import b64encode
 from typing import Final
 
-DOMAIN: Final = "freematics"
+DOMAIN: Final = "compact_gps_tracker"
 
 CONF_WEBHOOK_ID: Final = "webhook_id"
 CONF_CLOUDHOOK: Final = "cloudhook"
@@ -37,7 +37,9 @@ LIVE_WINDOW: Final = 10 * 60  # seconds
 # broken or out of coverage for that long: its values are a day stale and its
 # entities go unavailable until it reports again.
 UNAVAILABLE_AFTER: Final = 24 * 3600  # seconds past the next report due
-DEFAULT_MODEL: Final = "ONE+"  # until the dongle says which
+DEFAULT_MODEL: Final = "GPS tracker"  # until the device says which
+# The maker, by the start of the model the device reports
+MANUFACTURERS: Final = {"ONE+": "Freematics"}
 
 # Requests waiting for the dongle: each a letter in the answer to its next
 # batch (the answer is empty when none waits). The dongle can't be reached

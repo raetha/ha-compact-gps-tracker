@@ -2,7 +2,7 @@
   "config": {
     "step": {
       "user": {
-        "title": "Add a Freematics dongle",
+        "title": "Add a GPS tracker",
         "description": "Name the dongle, usually after the car it's in. Home Assistant then makes a webhook for it and shows its address, which goes into the dongle's ESPHome config.",
         "data": {
           "name": "Name"

@@ -11,16 +11,22 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers.network import NoURLAvailableError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.freematics.const import CONF_CLOUDHOOK, CONF_WEBHOOK_ID, DOMAIN
+from custom_components.compact_gps_tracker.const import (
+    CONF_CLOUDHOOK,
+    CONF_WEBHOOK_ID,
+    DOMAIN,
+)
 
 EXTERNAL = "https://ha.example.com"
-GET_URL = "custom_components.freematics.config_flow.get_url"
+GET_URL = "custom_components.compact_gps_tracker.config_flow.get_url"
 
 
 @pytest.fixture(autouse=True)
 def _no_setup():
     """The flow's tests stop at the entry; setting it up is test_init's."""
-    with patch("custom_components.freematics.async_setup_entry", return_value=True):
+    with patch(
+        "custom_components.compact_gps_tracker.async_setup_entry", return_value=True
+    ):
         yield
 
 

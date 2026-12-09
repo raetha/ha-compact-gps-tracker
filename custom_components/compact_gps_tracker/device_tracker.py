@@ -9,9 +9,9 @@ from homeassistant.components.device_tracker.entity import TrackerEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import FreematicsConfigEntry
+from . import CompactGpsConfigEntry
 from .const import METRES_PER_HDOP
-from .entity import FreematicsEntity
+from .entity import CompactGpsEntity
 
 # Nothing is polled or sent: entities update from the dongle's batches.
 PARALLEL_UPDATES = 0
@@ -19,14 +19,14 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: FreematicsConfigEntry,
+    entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """One tracker per dongle."""
-    async_add_entities([FreematicsTracker(entry, "location")])
+    async_add_entities([CompactGpsTracker(entry, "location")])
 
 
-class FreematicsTracker(FreematicsEntity, TrackerEntity):
+class CompactGpsTracker(CompactGpsEntity, TrackerEntity):
     """The newest position the dongle reported."""
 
     _attr_name = None  # the device's own name

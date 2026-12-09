@@ -98,7 +98,9 @@ def test_the_repository_changelog_passes_its_own_check():
 
 
 def test_test_build_notes_link_dev_where_the_release_links_main():
-    link = "[docs](https://github.com/raetha/ha-freematics/blob/main/docs/x.md)"
+    link = (
+        "[docs](https://github.com/raetha/ha-compact-gps-tracker/blob/main/docs/x.md)"
+    )
     changelog = CHANGELOG.replace("- A fix.", f"- A fix. {link}")
     released = release.notes(changelog, "1.1.0")
     assert "/blob/main/docs/x.md" in released

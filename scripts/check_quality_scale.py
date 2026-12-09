@@ -44,8 +44,10 @@ RULES_API_URL = (
     "script/hassfest/quality_scale.py?ref=dev"
 )
 REPO_ROOT = Path(__file__).resolve().parent.parent
-QUALITY_SCALE_YAML = REPO_ROOT / "custom_components/freematics/quality_scale.yaml"
-MANIFEST = REPO_ROOT / "custom_components/freematics/manifest.json"
+QUALITY_SCALE_YAML = (
+    REPO_ROOT / "custom_components/compact_gps_tracker/quality_scale.yaml"
+)
+MANIFEST = REPO_ROOT / "custom_components/compact_gps_tracker/manifest.json"
 STATUSES = {"done", "todo", "exempt"}
 TIERS = ("bronze", "silver", "gold", "platinum")
 # Seconds to wait before each retry of the download. Rate limits and server

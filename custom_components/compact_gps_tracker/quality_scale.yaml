@@ -15,7 +15,7 @@ rules:
   brands:
     status: done
     comment: >
-      Icons in custom_components/freematics/brand (icon.png, icon@2x.png).
+      Icons in custom_components/compact_gps_tracker/brand (icon.png, icon@2x.png).
 
   common-modules:
     status: done
@@ -97,8 +97,8 @@ rules:
   runtime-data:
     status: done
     comment: >
-      The dongle's state (FreematicsDevice) is the entry's runtime_data, typed
-      through FreematicsConfigEntry.
+      The dongle's state (CompactGpsDevice) is the entry's runtime_data, typed
+      through CompactGpsConfigEntry.
 
   test-before-configure:
     status: exempt
@@ -242,7 +242,7 @@ rules:
     status: done
     comment: >
       README "Supported devices": Freematics ONE+ dongles running ESPHome for
-      Freematics with its webhook uplink.
+      Freematics with its webhook uplink, or other hardware sending its batches.
 
   docs-supported-functions:
     status: done

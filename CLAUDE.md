@@ -1,6 +1,6 @@
 # Notes for Claude sessions
 
-Freematics: a Home Assistant custom integration (Marketplace/HACS, Python 3.14) for Freematics ONE+ GPS dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) (the owner's two cars, a Volvo and a Subaru). Each dongle posts compact binary batches of records to its own webhook; the integration turns them into a device tracker, sensors, a moving sensor and trip events. The canonical guide is `docs/development.md`; this file is the short version. The dongle side, its plan and the data budget live in raetha/esphome-freematics (`docs/plan.md` there is where the project stands).
+Compact GPS Tracker (domain `compact_gps_tracker`; was Freematics, renamed 2026-12-09 before the first release so it fits any hardware that sends its batches): a Home Assistant custom integration (Marketplace/HACS, Python 3.14), built for Freematics ONE+ GPS dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) (the owner's two cars, a Volvo and a Subaru). Each dongle posts compact binary batches of records to its own webhook; the integration turns them into a device tracker, sensors, a moving sensor and trip events. The canonical guide is `docs/development.md`; this file is the short version. The dongle side, its plan and the data budget live in raetha/esphome-freematics (`docs/plan.md` there is where the project stands).
 
 ## How we work
 
@@ -9,12 +9,12 @@ Freematics: a Home Assistant custom integration (Marketplace/HACS, Python 3.14) 
 - **`dev` holds the expected next version** in `manifest.json`: with the first change after a release, set it to what that change calls for under semver and say why in a line. Never date the changelog or open the release pull request unless the owner asks (`scripts/bump_version.sh X.Y.Z`, then `dev` → `main`). `DRAFT` blocks the first release until the owner says it's ready.
 - Each push to `dev` that changes what ships publishes a test build (`<version>-dev.<n>` pre-release) that the owner installs through the Marketplace's pre-release option.
 - **Cellular data is the dongles' scarcest resource** (pay-as-you-go SIMs): anything that makes the dongle send more, or makes Home Assistant answer with more, needs a reason. The webhook answers with an empty 200, or a letter for each request waiting for the dongle (`const.py`, `REQUEST_*`; the dongle's `webhook.cpp` reads them).
-- **The wire format is a contract with the dongle's encoder** (`components/tracker_uplink/compact.h` in esphome-freematics, tested there against a copy of `compact.py`): change both together, and keep old dongles working (the version byte).
+- **The wire format is a contract with the dongle's encoder** (`components/compact_gps_uplink/compact.h` in esphome-freematics, tested there against a copy of `compact.py`): change both together, and keep old dongles working (the version byte).
 - Push back when a change looks like a lot of complexity for little gain.
 
 ## Validate
 
-- `pip install --upgrade uv --break-system-packages`, `/usr/local/bin/uv python install 3.14`, `/usr/local/bin/uv venv --python 3.14 .venv`, `/usr/local/bin/uv pip install -r requirements_test.txt --python .venv/bin/python`, then `.venv/bin/ruff check custom_components tests scripts`, `.venv/bin/ruff format --check custom_components tests scripts`, `.venv/bin/mypy`, `.venv/bin/pytest tests --cov=custom_components/freematics --cov-fail-under=100`, `python3 scripts/markdown.py --check $(git ls-files '*.md')`, `python3 scripts/release.py check`, `python3 scripts/check_quality_scale.py`.
+- `pip install --upgrade uv --break-system-packages`, `/usr/local/bin/uv python install 3.14`, `/usr/local/bin/uv venv --python 3.14 .venv`, `/usr/local/bin/uv pip install -r requirements_test.txt --python .venv/bin/python`, then `.venv/bin/ruff check custom_components tests scripts`, `.venv/bin/ruff format --check custom_components tests scripts`, `.venv/bin/mypy`, `.venv/bin/pytest tests --cov=custom_components/compact_gps_tracker --cov-fail-under=100`, `python3 scripts/markdown.py --check $(git ls-files '*.md')`, `python3 scripts/release.py check`, `python3 scripts/check_quality_scale.py`.
 
 ## Hard-won facts
 

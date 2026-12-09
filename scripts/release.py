@@ -20,7 +20,7 @@ python3 scripts/release.py notes <version> [--test-build <n>]
 python3 scripts/release.py package <zip> [--version <version>]
     The release asset HACS installs (hacs.json's zip_release): the
     integration's files at the zip's root, since HACS extracts it into
-    custom_components/freematics/. --version stamps a test build's version into
+    custom_components/compact_gps_tracker/. --version stamps a test build's version into
     its manifest.json, so Home Assistant and diagnostics show it.
 """
 
@@ -34,15 +34,15 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-INTEGRATION = ROOT / "custom_components" / "freematics"
+INTEGRATION = ROOT / "custom_components" / "compact_gps_tracker"
 MANIFEST = INTEGRATION / "manifest.json"
 CHANGELOG = ROOT / "CHANGELOG.md"
-REPO = "https://github.com/raetha/ha-freematics"
+REPO = "https://github.com/raetha/ha-compact-gps-tracker"
 # The changelog links docs and images on main, where they land with the
 # release; a test build's notes link dev's, where they are until then.
 _ON_MAIN = re.compile(
-    r"(https://github\.com/raetha/ha-freematics/blob/|"
-    r"https://raw\.githubusercontent\.com/raetha/ha-freematics/)main/"
+    r"(https://github\.com/raetha/ha-compact-gps-tracker/blob/|"
+    r"https://raw\.githubusercontent\.com/raetha/ha-compact-gps-tracker/)main/"
 )
 
 # Older sections use an em dash before the date, newer ones a hyphen: both are read.
@@ -121,10 +121,10 @@ def notes(changelog: str, version: str, test_build: int | None = None) -> str:
         raise ValueError(f"CHANGELOG.md has no section for {version}")
     install = (
         "**Install** from Home Assistant's Marketplace (2026.11 and later; HACS "
-        "on older versions): find Freematics, install it and restart Home "
+        "on older versions): find Compact GPS Tracker, install it and restart Home "
         "Assistant, then add each dongle under Settings → Devices & services → "
-        "Add integration → Freematics, and put the webhook address it shows into "
-        "the dongle's ESPHome config ([ESPHome for Freematics]"
+        "Add integration → Compact GPS Tracker, and put the webhook address it "
+        "shows into the dongle's ESPHome config ([ESPHome for Freematics]"
         "(https://github.com/raetha/esphome-freematics)).\n\n"
         f"More: [README]({REPO}#readme)"
     )
@@ -132,8 +132,8 @@ def notes(changelog: str, version: str, test_build: int | None = None) -> str:
     if test_build is not None:
         parts.append(
             f"**Test build {test_build}** from `dev`, for trying what's coming. "
-            "To get it, turn on pre-releases for Freematics (in the Marketplace, "
-            "Freematics' ⋮ menu; or its **Pre-release** switch, disabled by "
+            "To get it, turn on pre-releases for Compact GPS Tracker (in the "
+            "Marketplace, its ⋮ menu; or its **Pre-release** switch, disabled by "
             "default) and it's offered as an update. The changes since the last "
             "release:"
         )

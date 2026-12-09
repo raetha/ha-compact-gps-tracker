@@ -1,6 +1,6 @@
 {
-  "domain": "freematics",
-  "name": "Freematics",
+  "domain": "compact_gps_tracker",
+  "name": "Compact GPS Tracker",
   "after_dependencies": [
     "cloud"
   ],
@@ -14,12 +14,12 @@
     "persistent_notification",
     "webhook"
   ],
-  "documentation": "https://github.com/raetha/ha-freematics",
+  "documentation": "https://github.com/raetha/ha-compact-gps-tracker",
   "integration_type": "device",
   "iot_class": "cloud_push",
-  "issue_tracker": "https://github.com/raetha/ha-freematics/issues",
+  "issue_tracker": "https://github.com/raetha/ha-compact-gps-tracker/issues",
   "loggers": [
-    "custom_components.freematics"
+    "custom_components.compact_gps_tracker"
   ],
   "quality_scale": "platinum",
   "requirements": [],

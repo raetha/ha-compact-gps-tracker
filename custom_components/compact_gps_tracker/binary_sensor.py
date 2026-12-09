@@ -14,8 +14,8 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.util import dt as dt_util
 
-from . import FreematicsConfigEntry
-from .entity import FreematicsEntity
+from . import CompactGpsConfigEntry
+from .entity import CompactGpsEntity
 
 # Nothing is polled or sent: entities update from the dongle's batches.
 PARALLEL_UPDATES = 0
@@ -23,24 +23,24 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: FreematicsConfigEntry,
+    entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The moving and live tracking sensors."""
     async_add_entities(
         [
-            FreematicsMoving(entry, "moving"),
-            FreematicsLiveTracking(entry, "live_tracking"),
+            CompactGpsMoving(entry, "moving"),
+            CompactGpsLiveTracking(entry, "live_tracking"),
         ]
     )
     entry.async_on_unload(
         entry.runtime_data.async_when_vehicle(
-            lambda: async_add_entities([FreematicsCheckEngine(entry, "check_engine")])
+            lambda: async_add_entities([CompactGpsCheckEngine(entry, "check_engine")])
         )
     )
 
 
-class FreematicsMoving(FreematicsEntity, BinarySensorEntity):
+class CompactGpsMoving(CompactGpsEntity, BinarySensorEntity):
     """On from a trip's start to its stop, as the dongle decides them."""
 
     _attr_device_class = BinarySensorDeviceClass.MOVING
@@ -53,7 +53,7 @@ class FreematicsMoving(FreematicsEntity, BinarySensorEntity):
         return self.device.moving
 
 
-class FreematicsCheckEngine(FreematicsEntity, BinarySensorEntity):
+class CompactGpsCheckEngine(CompactGpsEntity, BinarySensorEntity):
     """The check engine light (MIL), as of the newest trip's stop that read
     it: on if any of the car's modules has it on."""
 
@@ -67,7 +67,7 @@ class FreematicsCheckEngine(FreematicsEntity, BinarySensorEntity):
         return self.device.vehicle.check_engine if self.device.vehicle else None
 
 
-class FreematicsLiveTracking(FreematicsEntity, BinarySensorEntity):
+class CompactGpsLiveTracking(CompactGpsEntity, BinarySensorEntity):
     """On while the dongle streams a trip: on a trip, with a batch arriving at
     least every few minutes. Off when parked or asleep, and when a trip's
     batches stop coming (out of coverage, unplugged). Whether a quiet dongle is

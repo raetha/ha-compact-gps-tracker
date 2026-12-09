@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import FreematicsConfigEntry
+from . import CompactGpsConfigEntry
 from .const import (
     DOMAIN,
     REQUEST_CLEAR_LOG,
@@ -20,39 +20,39 @@ from .const import (
     REQUEST_RESTART,
     REQUEST_UPLOAD_LOG,
 )
-from .entity import FreematicsEntity
+from .entity import CompactGpsEntity
 
 # Nothing is polled or sent: a request waits in Home Assistant for the dongle.
 PARALLEL_UPDATES = 0
 
 
 @dataclass(frozen=True, kw_only=True)
-class FreematicsRequestDescription(SwitchEntityDescription):
+class CompactGpsRequestDescription(SwitchEntityDescription):
     """A request and its letter in the webhook's answer."""
 
     request: str
 
 
-REQUESTS: tuple[FreematicsRequestDescription, ...] = (
-    FreematicsRequestDescription(
+REQUESTS: tuple[CompactGpsRequestDescription, ...] = (
+    CompactGpsRequestDescription(
         key="keep_awake",
         translation_key="keep_awake",
         entity_category=EntityCategory.CONFIG,
         request=REQUEST_KEEP_AWAKE,
     ),
-    FreematicsRequestDescription(
+    CompactGpsRequestDescription(
         key="upload_log",
         translation_key="upload_log",
         entity_category=EntityCategory.CONFIG,
         request=REQUEST_UPLOAD_LOG,
     ),
-    FreematicsRequestDescription(
+    CompactGpsRequestDescription(
         key="clear_log",
         translation_key="clear_log",
         entity_category=EntityCategory.CONFIG,
         request=REQUEST_CLEAR_LOG,
     ),
-    FreematicsRequestDescription(
+    CompactGpsRequestDescription(
         key="restart",
         translation_key="restart",
         entity_category=EntityCategory.CONFIG,
@@ -63,7 +63,7 @@ REQUESTS: tuple[FreematicsRequestDescription, ...] = (
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: FreematicsConfigEntry,
+    entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The requests."""
@@ -76,20 +76,20 @@ async def async_setup_entry(
             Platform.SWITCH, DOMAIN, f"{entry.entry_id}_{key}"
         ):
             registry.async_remove(entity_id)
-    async_add_entities(FreematicsRequest(entry, desc) for desc in REQUESTS)
+    async_add_entities(CompactGpsRequest(entry, desc) for desc in REQUESTS)
 
 
-class FreematicsRequest(FreematicsEntity, SwitchEntity):
+class CompactGpsRequest(CompactGpsEntity, SwitchEntity):
     """On while the request waits: for the dongle's next batch (stay awake,
     clear log, restart), or until its log has arrived (upload log).
     Turning it off withdraws it."""
 
-    entity_description: FreematicsRequestDescription
+    entity_description: CompactGpsRequestDescription
     # A request is for a dongle that isn't reporting, whatever the reason.
     _kept_when_overdue = True
 
     def __init__(
-        self, entry: FreematicsConfigEntry, description: FreematicsRequestDescription
+        self, entry: CompactGpsConfigEntry, description: CompactGpsRequestDescription
     ) -> None:
         super().__init__(entry, description.key)
         self.entity_description = description

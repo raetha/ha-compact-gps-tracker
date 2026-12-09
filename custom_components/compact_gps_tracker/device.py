@@ -27,6 +27,7 @@ from .const import (
     HELD_FOR_LOG,
     KNOWN_REQUESTS,
     LIVE_WINDOW,
+    MANUFACTURERS,
     REQUEST_UPDATE,
     REQUEST_UPDATE_WIFI,
     REQUEST_UPLOAD_LOG,
@@ -214,7 +215,16 @@ class Vehicle:
         return taken
 
 
-class FreematicsDevice:
+def manufacturer(model: str | None) -> str | None:
+    """The device's maker, when its model says (a Freematics ONE+ reports
+    "ONE+ Model B")."""
+    for start, maker in MANUFACTURERS.items():
+        if model and model.startswith(start):
+            return maker
+    return None
+
+
+class CompactGpsDevice:
     """The latest state of one dongle, restored across restarts.
 
     Records arrive in time order. Home Assistant keeps no back-dated states,
@@ -753,6 +763,7 @@ class FreematicsDevice:
             registry.async_update_device(
                 device.id,
                 model=self.model or DEFAULT_MODEL,
+                manufacturer=manufacturer(self.model),
                 sw_version=self.firmware,
                 serial_number=freematics_id(self.mac) if self.mac else None,
                 new_connections=self.connections(),

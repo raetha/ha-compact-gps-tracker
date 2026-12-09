@@ -20,7 +20,11 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.freematics.const import CONF_CLOUDHOOK, CONF_WEBHOOK_ID, DOMAIN
+from custom_components.compact_gps_tracker.const import (
+    CONF_CLOUDHOOK,
+    CONF_WEBHOOK_ID,
+    DOMAIN,
+)
 
 from .conftest import WEBHOOK_ID
 from .encode import batch
@@ -106,13 +110,13 @@ async def test_an_upload_lands_and_is_linked(
     assert await response.read() == b"newest lines\n"
     assert 'filename="volvo-esphome.log"' in response.headers["Content-Disposition"]
     # ...and otherwise only with one.
-    path = f"/api/freematics/{loaded.entry_id}/esphome.log.1"
+    path = f"/api/compact_gps_tracker/{loaded.entry_id}/esphome.log.1"
     assert (await client.get(path)).status == 401
     authed = await hass_client()
     assert await (await authed.get(path)).read() == b"older lines\n"
     for bad in (
-        f"/api/freematics/{loaded.entry_id}/secrets.yaml",
-        "/api/freematics/not-an-entry/esphome.log",
+        f"/api/compact_gps_tracker/{loaded.entry_id}/secrets.yaml",
+        "/api/compact_gps_tracker/not-an-entry/esphome.log",
     ):
         assert (await authed.get(bad)).status == 404
 
@@ -149,7 +153,7 @@ async def test_the_log_is_deleted_a_day_later(
         await hass.async_block_till_done(wait_background_tasks=True)
     assert not (files / "esphome.log").exists()
     dismiss.assert_called_with(hass, f"{DOMAIN}_log_{loaded.entry_id}")
-    authed = await client.get(f"/api/freematics/{loaded.entry_id}/esphome.log")
+    authed = await client.get(f"/api/compact_gps_tracker/{loaded.entry_id}/esphome.log")
     assert authed.status == 401
 
 
@@ -171,7 +175,9 @@ async def test_the_view_says_when_a_file_is_gone(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client
 ) -> None:
     client = await hass_client()
-    response = await client.get(f"/api/freematics/{loaded.entry_id}/esphome.log")
+    response = await client.get(
+        f"/api/compact_gps_tracker/{loaded.entry_id}/esphome.log"
+    )
     assert response.status == 404
 
 

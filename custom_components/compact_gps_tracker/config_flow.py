@@ -39,7 +39,7 @@ def _form(schema: Any) -> Any:
     return schema
 
 
-class FreematicsConfigFlow(ConfigFlow, domain=DOMAIN):
+class CompactGpsConfigFlow(ConfigFlow, domain=DOMAIN):
     """One entry per dongle, each with its own webhook."""
 
     VERSION = 1
@@ -49,7 +49,7 @@ class FreematicsConfigFlow(ConfigFlow, domain=DOMAIN):
     @override
     def async_get_options_flow(config_entry: ConfigEntry) -> OptionsFlow:
         """Firmware updates."""
-        return FreematicsOptionsFlow()
+        return CompactGpsOptionsFlow()
 
     async def _async_webhook_url(self, webhook_id: str) -> tuple[str, bool] | None:
         """The address the dongle posts to, and whether it's a cloud one.
@@ -125,7 +125,7 @@ def _read_upload(hass: HomeAssistant, file_id: str) -> bytes:
         return path.read_bytes()
 
 
-class FreematicsOptionsFlow(OptionsFlow):
+class CompactGpsOptionsFlow(OptionsFlow):
     """Upload a firmware image for the dongle's update entity, choose whether
     it may download over cellular, or remove the image."""
 

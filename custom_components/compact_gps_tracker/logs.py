@@ -22,7 +22,7 @@ from homeassistant.util import slugify
 
 from .compact import LogChunk
 from .const import DOMAIN, REQUEST_UPLOAD_LOG
-from .device import FreematicsDevice
+from .device import CompactGpsDevice
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,7 +31,7 @@ LOG_FILES = ("esphome.log", "esphome.log.1")
 KEPT_FOR = timedelta(hours=24)
 # A dongle keeps at most two files of sd_log_max_size (1 MB by default).
 MAX_FILE_SIZE = 16 * 1024 * 1024
-VIEW_URL = "/api/freematics/{entry_id}/{name}"
+VIEW_URL = "/api/compact_gps_tracker/{entry_id}/{name}"
 DATA_VIEW = f"{DOMAIN}_log_view"
 
 
@@ -48,7 +48,7 @@ class LogStore:
         hass: HomeAssistant,
         entry_id: str,
         name: str,
-        device: FreematicsDevice,
+        device: CompactGpsDevice,
     ) -> None:
         self._hass = hass
         self._entry_id = entry_id
@@ -305,7 +305,7 @@ class LogView(HomeAssistantView):
     signed link from the notification)."""
 
     url = VIEW_URL
-    name = "api:freematics:log"
+    name = "api:compact_gps_tracker:log"
     requires_auth = True
 
     async def get(

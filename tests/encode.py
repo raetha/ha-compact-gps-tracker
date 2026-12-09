@@ -1,6 +1,6 @@
-"""An encoder for test batches, mirroring components/tracker_uplink/compact.h in
+"""An encoder for test batches, mirroring components/compact_gps_uplink/compact.h in
 raetha/esphome-freematics (whose tests check the real encoder against
-custom_components/freematics/compact.py's decoder)."""
+custom_components/compact_gps_tracker/compact.py's decoder)."""
 
 from __future__ import annotations
 

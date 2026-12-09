@@ -28,24 +28,24 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import FreematicsConfigEntry
-from .device import FreematicsDevice
-from .entity import FreematicsEntity
+from . import CompactGpsConfigEntry
+from .device import CompactGpsDevice
+from .entity import CompactGpsEntity
 
 
 @dataclass(frozen=True, kw_only=True)
-class FreematicsSensorDescription(SensorEntityDescription):
+class CompactGpsSensorDescription(SensorEntityDescription):
     """A sensor and where its value comes from."""
 
-    value: Callable[[FreematicsDevice], float | int | str | datetime | None]
-    attributes: Callable[[FreematicsDevice], dict[str, Any]] | None = None
+    value: Callable[[CompactGpsDevice], float | int | str | datetime | None]
+    attributes: Callable[[CompactGpsDevice], dict[str, Any]] | None = None
     kept_when_overdue: bool = (
         False  # stays available when the dongle is long overdue (entity.py)
     )
 
 
-SENSORS: tuple[FreematicsSensorDescription, ...] = (
-    FreematicsSensorDescription(
+SENSORS: tuple[CompactGpsSensorDescription, ...] = (
+    CompactGpsSensorDescription(
         key="speed",
         translation_key="speed",
         device_class=SensorDeviceClass.SPEED,
@@ -53,13 +53,13 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         value=lambda d: d.position.speed_kmh if d.position else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="heading",
         translation_key="heading",
         native_unit_of_measurement=DEGREE,
         value=lambda d: d.position.course if d.position else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="altitude",
         translation_key="altitude",
         device_class=SensorDeviceClass.DISTANCE,
@@ -67,7 +67,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfLength.METERS,
         value=lambda d: d.position.altitude if d.position else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="battery_voltage",
         translation_key="battery_voltage",
         device_class=SensorDeviceClass.VOLTAGE,
@@ -76,7 +76,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         suggested_display_precision=1,
         value=lambda d: d.battery_v,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="temperature",
         translation_key="temperature",
         device_class=SensorDeviceClass.TEMPERATURE,
@@ -84,7 +84,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         value=lambda d: d.temperature,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="last_trip_distance",
         translation_key="last_trip_distance",
         device_class=SensorDeviceClass.DISTANCE,
@@ -92,7 +92,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         suggested_display_precision=1,
         value=lambda d: d.last_trip.distance_km if d.last_trip else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="last_trip_duration",
         translation_key="last_trip_duration",
         device_class=SensorDeviceClass.DURATION,
@@ -100,14 +100,14 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         suggested_display_precision=0,
         value=lambda d: d.last_trip.duration_min if d.last_trip else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="last_trip_max_speed",
         translation_key="last_trip_max_speed",
         device_class=SensorDeviceClass.SPEED,
         native_unit_of_measurement=UnitOfSpeed.KILOMETERS_PER_HOUR,
         value=lambda d: d.last_trip.max_speed_kmh if d.last_trip else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="last_trip_average_speed",
         translation_key="last_trip_average_speed",
         device_class=SensorDeviceClass.SPEED,
@@ -115,7 +115,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         suggested_display_precision=0,
         value=lambda d: d.last_trip.average_speed_kmh if d.last_trip else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="signal",
         translation_key="signal",
         device_class=SensorDeviceClass.SIGNAL_STRENGTH,
@@ -124,14 +124,14 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda d: d.signal,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="satellites",
         translation_key="satellites",
         state_class=SensorStateClass.MEASUREMENT,
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda d: d.position.satellites if d.position else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="hdop",
         translation_key="hdop",
         state_class=SensorStateClass.MEASUREMENT,
@@ -139,7 +139,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         entity_registry_enabled_default=False,
         value=lambda d: d.position.hdop if d.position else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="last_report",
         translation_key="last_report",
         kept_when_overdue=True,
@@ -147,7 +147,7 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda d: d.last_report,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="next_report",
         translation_key="next_report",
         kept_when_overdue=True,
@@ -160,15 +160,15 @@ SENSORS: tuple[FreematicsSensorDescription, ...] = (
 
 # Made once the dongle has sent a vehicle value (obd-read.yaml); each comes
 # from the newest trip's stop that had it.
-VEHICLE_SENSORS: tuple[FreematicsSensorDescription, ...] = (
-    FreematicsSensorDescription(
+VEHICLE_SENSORS: tuple[CompactGpsSensorDescription, ...] = (
+    CompactGpsSensorDescription(
         key="fuel_level",
         translation_key="fuel_level",
         native_unit_of_measurement=PERCENTAGE,
         state_class=SensorStateClass.MEASUREMENT,
         value=lambda d: d.vehicle.fuel_level if d.vehicle else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="ev_battery",
         translation_key="ev_battery",
         device_class=SensorDeviceClass.BATTERY,
@@ -176,7 +176,7 @@ VEHICLE_SENSORS: tuple[FreematicsSensorDescription, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         value=lambda d: d.vehicle.ev_battery if d.vehicle else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="odometer",
         translation_key="odometer",
         device_class=SensorDeviceClass.DISTANCE,
@@ -185,14 +185,14 @@ VEHICLE_SENSORS: tuple[FreematicsSensorDescription, ...] = (
         suggested_display_precision=0,
         value=lambda d: d.vehicle.odometer_km if d.vehicle else None,
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="fault_count",
         translation_key="fault_count",
         state_class=SensorStateClass.MEASUREMENT,
         value=lambda d: d.vehicle.fault_count if d.vehicle else None,
         attributes=lambda d: {"codes": d.vehicle.fault_codes if d.vehicle else []},
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="pending_fault_count",
         translation_key="pending_fault_count",
         state_class=SensorStateClass.MEASUREMENT,
@@ -205,7 +205,7 @@ VEHICLE_SENSORS: tuple[FreematicsSensorDescription, ...] = (
             "codes": (d.vehicle.pending_codes or []) if d.vehicle else []
         },
     ),
-    FreematicsSensorDescription(
+    CompactGpsSensorDescription(
         key="vin",
         translation_key="vin",
         entity_category=EntityCategory.DIAGNOSTIC,
@@ -220,27 +220,27 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: FreematicsConfigEntry,
+    entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The dongle's sensors."""
-    async_add_entities(FreematicsSensor(entry, description) for description in SENSORS)
+    async_add_entities(CompactGpsSensor(entry, description) for description in SENSORS)
     entry.async_on_unload(
         entry.runtime_data.async_when_vehicle(
             lambda: async_add_entities(
-                FreematicsSensor(entry, description) for description in VEHICLE_SENSORS
+                CompactGpsSensor(entry, description) for description in VEHICLE_SENSORS
             )
         )
     )
 
 
-class FreematicsSensor(FreematicsEntity, SensorEntity):
+class CompactGpsSensor(CompactGpsEntity, SensorEntity):
     """A value from the dongle's newest record."""
 
-    entity_description: FreematicsSensorDescription
+    entity_description: CompactGpsSensorDescription
 
     def __init__(
-        self, entry: FreematicsConfigEntry, description: FreematicsSensorDescription
+        self, entry: CompactGpsConfigEntry, description: CompactGpsSensorDescription
     ) -> None:
         super().__init__(entry, description.key)
         self.entity_description = description

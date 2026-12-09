@@ -24,9 +24,9 @@ usage() {
 [ $# -ge 1 ] && [ $# -le 2 ] || usage
 VERSION="$1"
 DATE="${2:-$(date +%Y-%m-%d)}"
-MANIFEST="custom_components/freematics/manifest.json"
+MANIFEST="custom_components/compact_gps_tracker/manifest.json"
 CHANGELOG="CHANGELOG.md"
-REPO_URL="https://github.com/raetha/ha-freematics"
+REPO_URL="https://github.com/raetha/ha-compact-gps-tracker"
 
 fail() {
   echo "Error: $*" >&2

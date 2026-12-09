@@ -7,12 +7,12 @@ from typing import override
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import Entity
 
-from . import FreematicsConfigEntry
+from . import CompactGpsConfigEntry
 from .const import DEFAULT_MODEL, DOMAIN
-from .device import FreematicsDevice
+from .device import CompactGpsDevice, manufacturer
 
 
-class FreematicsEntity(Entity):
+class CompactGpsEntity(Entity):
     """An entity of one dongle."""
 
     _attr_has_entity_name = True
@@ -22,13 +22,13 @@ class FreematicsEntity(Entity):
     # last was stays worth knowing, perhaps months later).
     _kept_when_overdue = False
 
-    def __init__(self, entry: FreematicsConfigEntry, key: str) -> None:
-        self.device: FreematicsDevice = entry.runtime_data
+    def __init__(self, entry: CompactGpsConfigEntry, key: str) -> None:
+        self.device: CompactGpsDevice = entry.runtime_data
         self._attr_unique_id = f"{entry.entry_id}_{key}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
-            manufacturer="Freematics",
+            manufacturer=manufacturer(self.device.model),
             model=self.device.model or DEFAULT_MODEL,
             sw_version=self.device.firmware,
             connections=self.device.connections(),

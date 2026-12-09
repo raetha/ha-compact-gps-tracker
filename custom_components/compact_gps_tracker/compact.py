@@ -1,7 +1,7 @@
 """The compact batches the dongles post to the webhook, as base64 text, and
 the log chunks they upload when asked.
 
-The encoder is components/tracker_uplink/compact.h in raetha/esphome-freematics,
+The encoder is components/compact_gps_uplink/compact.h in raetha/esphome-freematics,
 whose tests carry a copy of this decoder: keep the two the same.
 """
 

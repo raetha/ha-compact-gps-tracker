@@ -4,7 +4,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
-First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Home Assistant through a webhook.
+First release: Compact GPS Tracker, for GPS trackers reporting in a compact format through a webhook, built for Freematics ONE+ dongles running ESPHome for Freematics (named Freematics until this release was ready; its domain is `compact_gps_tracker`).
 
 ### Added
 
@@ -45,4 +45,4 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 - A review checklist and log (`docs/audits.md`).
 - Lint settings trimmed to the rules the project uses (unused imports and import order are checked in the tests too); ruff 0.17.6.
 
-[Unreleased]: https://github.com/raetha/ha-freematics/commits/dev
+[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev

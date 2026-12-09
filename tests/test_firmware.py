@@ -21,17 +21,17 @@ from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from custom_components.freematics import firmware
-from custom_components.freematics.const import (
+from custom_components.compact_gps_tracker import firmware
+from custom_components.compact_gps_tracker.const import (
     CONF_FIRMWARE,
     CONF_REMOVE_FIRMWARE,
     CONF_UPDATE_OVER_CELLULAR,
     DOMAIN,
 )
-from custom_components.freematics.diagnostics import (
+from custom_components.compact_gps_tracker.diagnostics import (
     async_get_config_entry_diagnostics,
 )
-from custom_components.freematics.firmware import FirmwareError, read_image
+from custom_components.compact_gps_tracker.firmware import FirmwareError, read_image
 
 from .conftest import WEBHOOK_ID
 from .encode import batch
@@ -86,7 +86,8 @@ def uploaded(tmp_path: Path, data: bytes) -> Iterator[None]:
         yield path
 
     with patch(
-        "custom_components.freematics.config_flow.process_uploaded_file", process
+        "custom_components.compact_gps_tracker.config_flow.process_uploaded_file",
+        process,
     ):
         yield
 
@@ -199,7 +200,7 @@ async def test_an_update_from_upload_to_install(
     md5, link = line.split(" ")
     assert letters == "W"
     assert md5 == hashlib.md5(data).hexdigest()
-    assert link.startswith(f"{EXTERNAL}/api/freematics_firmware/")
+    assert link.startswith(f"{EXTERNAL}/api/compact_gps_tracker_firmware/")
     assert len(link) <= firmware.MAX_URL
     # The key in the link is never logged: it opens an image with secrets
     assert link.rsplit("/", 1)[1] not in caplog.text
@@ -207,7 +208,7 @@ async def test_an_update_from_upload_to_install(
     download = await client.get(link.removeprefix(EXTERNAL))
     assert download.status == 200
     assert await download.read() == data
-    assert (await client.get("/api/freematics_firmware/nope")).status == 404
+    assert (await client.get("/api/compact_gps_tracker_firmware/nope")).status == 404
 
     # The dongle restarts into it and says so with its identity; the image,
     # served for nothing else, is deleted

@@ -1,4 +1,4 @@
-"""The batch decoder (custom_components/freematics/compact.py)."""
+"""The batch decoder (custom_components/compact_gps_tracker/compact.py)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,11 @@ import base64
 
 import pytest
 
-from custom_components.freematics.compact import CompactError, decode, decode_body
+from custom_components.compact_gps_tracker.compact import (
+    CompactError,
+    decode,
+    decode_body,
+)
 
 from .encode import batch
 

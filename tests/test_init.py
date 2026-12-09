@@ -20,7 +20,7 @@ from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed,
 )
 
-from custom_components.freematics.const import CONF_CLOUDHOOK, DOMAIN
+from custom_components.compact_gps_tracker.const import CONF_CLOUDHOOK, DOMAIN
 
 from .conftest import WEBHOOK_ID
 from .encode import batch
@@ -140,7 +140,7 @@ async def test_a_batch_sent_again_is_taken_once(
 async def test_missing_batches_are_counted(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, caplog
 ) -> None:
-    caplog.set_level("DEBUG", "custom_components.freematics")
+    caplog.set_level("DEBUG", "custom_components.compact_gps_tracker")
     first, second = trip()
     await post(hass_client_no_auth, batch([first], sequence=0xFFFF))
     # The sequence wraps: no gap.
@@ -435,7 +435,8 @@ async def test_the_dongle_names_its_model_and_firmware(
     device = device_registry.async_get_device_by_identifier(
         (DOMAIN, loaded.entry_id), loaded.entry_id
     )
-    assert device.model == "ONE+" and device.sw_version is None
+    assert device.model == "GPS tracker" and device.sw_version is None
+    assert device.manufacturer is None
     hello = {
         "kind": "heartbeat",
         "time": T,
@@ -449,6 +450,7 @@ async def test_the_dongle_names_its_model_and_firmware(
         (DOMAIN, loaded.entry_id), loaded.entry_id
     )
     assert (device.model, device.sw_version) == ("ONE+ Model B", "0.1.0+ff6a429")
+    assert device.manufacturer == "Freematics"
     # The MAC address is the connection that links it with the ESPHome device.
     mac = (dr.CONNECTION_NETWORK_MAC, "7c:9e:bd:fa:85:0c")
     assert device.connections == {mac}
@@ -461,6 +463,7 @@ async def test_the_dongle_names_its_model_and_firmware(
         (DOMAIN, loaded.entry_id), loaded.entry_id
     )
     assert (device.model, device.sw_version) == ("ONE+ Model B", "0.1.0+ff6a429")
+    assert device.manufacturer == "Freematics"
     assert device.connections == {mac}
     assert device.serial_number == "UCFLV2Y1"
     # The same again changes nothing.
@@ -577,7 +580,7 @@ async def test_unavailable_a_day_past_its_next_report_due(
     def state(entity_id: str) -> str:
         return hass.states.get(entity_id).state
 
-    caplog.set_level(logging.INFO, logger="custom_components.freematics")
+    caplog.set_level(logging.INFO, logger="custom_components.compact_gps_tracker")
     start = dt_util.utcnow()
     await post(hass_client_no_auth, batch(trip()))
     await hass.async_block_till_done()

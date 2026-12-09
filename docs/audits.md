@@ -4,7 +4,7 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 
 ## Checklist for a full review
 
-1. **Open pull requests**, Dependabot's especially (`gh api "repos/raetha/ha-freematics/pulls?state=open"`; sessions have the REST API, not GraphQL): read each diff, check its CI, check action pins against their tags (`git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>`).
+1. **Open pull requests**, Dependabot's especially (`gh api "repos/raetha/ha-compact-gps-tracker/pulls?state=open"`; sessions have the REST API, not GraphQL): read each diff, check its CI, check action pins against their tags (`git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>`).
 2. **Pins:** pytest-homeassistant-custom-component (its newest release pins the Home Assistant version the tests run), ruff, mypy (the release Home Assistant core pins), the actions; hassfest's `master` pin moves only when its `hassfest/` folder changed. Check PyPI directly (`https://pypi.org/pypi/<package>/json`): `pip index` on the system Python hides releases that need Python 3.14.
 3. **Security:** sessions can't read code scanning, Dependabot or secret scanning alerts: ask the owner. Run CodeQL locally (the `python-security-and-quality` and `actions-security-and-quality` suites) over a copy of the tracked files. The webhook ID never reaches a log, diagnostics redact it and carry no coordinates, and the webhook answers with an empty 200.
 4. **Checks:** everything in `CLAUDE.md` → "Validate", with 100% coverage.

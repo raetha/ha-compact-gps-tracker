@@ -15,9 +15,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import FreematicsConfigEntry
+from . import CompactGpsConfigEntry
 from .const import CONF_UPDATE_OVER_CELLULAR, DOMAIN
-from .entity import FreematicsEntity
+from .entity import CompactGpsEntity
 from .firmware import FirmwareError
 
 # Nothing is polled: the dongle reports its image with its identity.
@@ -26,18 +26,18 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: FreematicsConfigEntry,
+    entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The firmware, once the dongle reports its image (it takes updates)."""
     entry.async_on_unload(
         entry.runtime_data.async_when_image(
-            lambda: async_add_entities([FreematicsFirmware(entry)])
+            lambda: async_add_entities([CompactGpsFirmware(entry)])
         )
     )
 
 
-class FreematicsFirmware(FreematicsEntity, UpdateEntity):
+class CompactGpsFirmware(CompactGpsEntity, UpdateEntity):
     """The uploaded image is the latest version whether it's newer or older
     than the running one (installing an older one rolls back). Installing
     waits for the dongle's next batch, then for a network it may download on;
@@ -51,7 +51,7 @@ class FreematicsFirmware(FreematicsEntity, UpdateEntity):
     # An update is for a dongle that isn't reporting, whatever the reason.
     _kept_when_overdue = True
 
-    def __init__(self, entry: FreematicsConfigEntry) -> None:
+    def __init__(self, entry: CompactGpsConfigEntry) -> None:
         super().__init__(entry, "firmware")
         self._entry = entry
 

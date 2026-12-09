@@ -8,14 +8,14 @@ from typing import Any
 from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
-from . import FreematicsConfigEntry
+from . import CompactGpsConfigEntry
 from .const import CONF_WEBHOOK_ID
 
 REDACTED = "**REDACTED**"
 
 
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant, entry: FreematicsConfigEntry
+    hass: HomeAssistant, entry: CompactGpsConfigEntry
 ) -> dict[str, Any]:
     """The entry (webhook ID redacted) and what the dongle has sent since start."""
     device = entry.runtime_data

@@ -8,10 +8,10 @@ from homeassistant.components.event import EventEntity
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from . import FreematicsConfigEntry
+from . import CompactGpsConfigEntry
 from .const import EVENT_IMPACT, EVENT_TRIP_STARTED, EVENT_TRIP_STOPPED
 from .device import DeviceEvent
-from .entity import FreematicsEntity
+from .entity import CompactGpsEntity
 
 # Nothing is polled or sent: entities update from the dongle's batches.
 PARALLEL_UPDATES = 0
@@ -19,19 +19,19 @@ PARALLEL_UPDATES = 0
 
 async def async_setup_entry(
     hass: HomeAssistant,
-    entry: FreematicsConfigEntry,
+    entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The trip and impact events."""
     async_add_entities(
         [
-            FreematicsEvent(entry, "trip", [EVENT_TRIP_STARTED, EVENT_TRIP_STOPPED]),
-            FreematicsEvent(entry, "impact", [EVENT_IMPACT]),
+            CompactGpsEvent(entry, "trip", [EVENT_TRIP_STARTED, EVENT_TRIP_STOPPED]),
+            CompactGpsEvent(entry, "impact", [EVENT_IMPACT]),
         ]
     )
 
 
-class FreematicsEvent(FreematicsEntity, EventEntity):
+class CompactGpsEvent(CompactGpsEntity, EventEntity):
     """Fired when the dongle reports one of its event types.
 
     An event reported late (after a coverage gap) still fires, with the time the
@@ -40,7 +40,7 @@ class FreematicsEvent(FreematicsEntity, EventEntity):
     """
 
     def __init__(
-        self, entry: FreematicsConfigEntry, key: str, event_types: list[str]
+        self, entry: CompactGpsConfigEntry, key: str, event_types: list[str]
     ) -> None:
         super().__init__(entry, key)
         self._attr_translation_key = key

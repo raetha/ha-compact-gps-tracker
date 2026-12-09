@@ -30,7 +30,7 @@ IMAGE_FILE = "firmware.bin"
 MAX_IMAGE_SIZE = 7 * 1024 * 1024
 # What the dongle keeps of a link (FirmwareOffer::URL_MAX in its firmware).
 MAX_URL = 160
-VIEW_URL = "/api/freematics_firmware/{key}"
+VIEW_URL = "/api/compact_gps_tracker_firmware/{key}"
 DATA_VIEW = f"{DOMAIN}_firmware_view"
 DATA_KEYS = f"{DOMAIN}_firmware_keys"  # link key -> the image's path
 STORAGE_VERSION = 1
@@ -202,7 +202,7 @@ class FirmwareView(HomeAssistantView):
     link's random key, which only the dongle's answers carry."""
 
     url = VIEW_URL
-    name = "api:freematics:firmware"
+    name = "api:compact_gps_tracker:firmware"
     requires_auth = False
 
     async def get(self, request: web.Request, key: str) -> web.StreamResponse:

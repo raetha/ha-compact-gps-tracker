@@ -5,7 +5,7 @@ name: Build
 # Every push and pull request: changelog check, ruff, mypy, the full test suite (100% line
 # coverage), the quality scale check, hassfest and HACS validation.
 # Push to main: if manifest.json's version has no `<version>` tag yet, tag it and publish the
-# GitHub release (the changelog section as notes, freematics.zip attached: HACS installs from it,
+# GitHub release (the changelog section as notes, compact_gps_tracker.zip attached: HACS installs from it,
 # per hacs.json's zip_release), delete the test builds, then reset `dev` to `main` when they
 # hold the same files.
 # Push to dev: publish a test build as a GitHub pre-release (`<version>-dev.<n>`, counting test
@@ -85,10 +85,10 @@ jobs:
         run: pip install "$(grep -E '^ruff==' requirements_test.txt)"
 
       - name: ruff check
-        run: ruff check custom_components/freematics/ tests/ scripts/
+        run: ruff check custom_components/compact_gps_tracker/ tests/ scripts/
 
       - name: ruff format check
-        run: ruff format --check custom_components/freematics/ tests/ scripts/
+        run: ruff format --check custom_components/compact_gps_tracker/ tests/ scripts/
 
   tests:
     name: Tests (mypy, pytest + PHCC)
@@ -116,7 +116,7 @@ jobs:
       - name: Test suite (100% line coverage)
         run: >
           pytest tests/ -v --tb=short
-          --cov=custom_components/freematics --cov-report=term-missing:skip-covered
+          --cov=custom_components/compact_gps_tracker --cov-report=term-missing:skip-covered
           --cov-fail-under=100
 
   # hassfest only checks quality_scale.yaml for core integrations; this fails when Home
@@ -168,10 +168,10 @@ jobs:
             echo "$version is already released: nothing to release"
             exit 0
           fi
-          python3 scripts/release.py package release/freematics.zip
+          python3 scripts/release.py package release/compact_gps_tracker.zip
           python3 scripts/release.py notes "$version" > notes.md
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Freematics $version" \
-            --notes-file notes.md release/freematics.zip
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Compact GPS Tracker $version" \
+            --notes-file notes.md release/compact_gps_tracker.zip
           echo "Released $tag"
 
       - name: Delete test builds
@@ -271,10 +271,10 @@ jobs:
              gh api "repos/$GH_REPO/git/ref/tags/v$version" >/dev/null 2>&1; then tagged=true; else tagged=false; fi
           dev=$(python3 scripts/release.py dev-version "$LAST" "$tagged")
           tag="$dev"
-          python3 scripts/release.py package release/freematics.zip --version "$dev"
+          python3 scripts/release.py package release/compact_gps_tracker.zip --version "$dev"
           python3 scripts/release.py notes Unreleased --test-build "${dev##*-dev.}" > notes.md
           gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
-            --title "Freematics $tag (test build)" --notes-file notes.md release/freematics.zip
+            --title "Compact GPS Tracker $tag (test build)" --notes-file notes.md release/compact_gps_tracker.zip
           gh release list --limit 100 --json tagName,isPrerelease --jq '.[] | select(.isPrerelease) | .tagName' |
             { grep -E '^v?[0-9.]+-dev\.[0-9]+$' | grep -vx "$tag" || true; } | while read -r old; do
               gh release delete "$old" --yes --cleanup-tag

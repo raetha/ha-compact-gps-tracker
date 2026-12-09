@@ -1,4 +1,5 @@
-"""Freematics: GPS trackers running ESPHome, reporting through a webhook."""
+"""Compact GPS Tracker: GPS trackers (ESPHome for Freematics, or any device
+that sends the compact format) reporting through a webhook."""
 
 from __future__ import annotations
 
@@ -14,7 +15,7 @@ from homeassistant.helpers import config_entry_flow
 from . import firmware
 from .compact import CompactError, LogChunk, decode_body
 from .const import CONF_WEBHOOK_ID, DOMAIN, MAX_BODY, OFFER_REQUEST
-from .device import FreematicsDevice
+from .device import CompactGpsDevice
 from .firmware import FirmwareStore
 from .logs import LogStore, async_register_view
 
@@ -29,10 +30,10 @@ PLATFORMS = [
     Platform.UPDATE,
 ]
 
-type FreematicsConfigEntry = ConfigEntry[FreematicsDevice]
+type CompactGpsConfigEntry = ConfigEntry[CompactGpsDevice]
 
 
-def _answer(device: FreematicsDevice, status: int = 200) -> web.Response:
+def _answer(device: CompactGpsDevice, status: int = 200) -> web.Response:
     # The answer costs the dongle data: empty unless a request waits (a
     # letter each).
     if status == 200 and (answer := device.async_answer()):
@@ -40,9 +41,9 @@ def _answer(device: FreematicsDevice, status: int = 200) -> web.Response:
     return web.Response(status=status)
 
 
-async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -> bool:
+async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -> bool:
     """Set up a dongle: restore its state and listen on its webhook."""
-    device = FreematicsDevice(hass, entry.entry_id, entry.title)
+    device = CompactGpsDevice(hass, entry.entry_id, entry.title)
     await device.async_load()
     updates = FirmwareStore(hass, entry.entry_id)
     await updates.async_load()
@@ -103,7 +104,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -
     return True
 
 
-async def async_unload_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -> bool:
+async def async_unload_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -> bool:
     """Stop listening, remove the entities and save the state now."""
     unloaded = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unloaded:
@@ -111,10 +112,10 @@ async def async_unload_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) 
     return unloaded
 
 
-async def async_remove_entry(hass: HomeAssistant, entry: FreematicsConfigEntry) -> None:
+async def async_remove_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -> None:
     """Delete the cloud webhook and the stored state."""
     await config_entry_flow.webhook_async_remove_entry(hass, entry)
-    device = FreematicsDevice(hass, entry.entry_id)
+    device = CompactGpsDevice(hass, entry.entry_id)
     await device.async_remove()
     await LogStore(hass, entry.entry_id, entry.title, device).async_remove()
     await FirmwareStore(hass, entry.entry_id).async_remove()
