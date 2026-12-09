@@ -83,7 +83,7 @@ A dongle with ESPHome for Freematics' `uplink-ha-firmware.yaml` (installed once 
 
 The dongle downloads from Home Assistant's external HTTPS address (Settings → System → Network, or Home Assistant Cloud's remote access), at a link with a random key that only the dongle gets, and only once it's ready to download. Home Assistant Cloud's webhook relay can't carry the download.
 
-**Cellular data:** an image is about 1.2 MB, and a download cut short starts over. By default the dongle waits for Wi-Fi, any network it knows; Allow updates over cellular in the options lets it download over cellular too, with a usable signal, which on a pay-as-you-go SIM costs more than weeks of tracking.
+**Cellular data:** an image is about 1.2 MB, which Home Assistant serves deflated (about 0.8 MB to download), and a download cut short starts over. By default the dongle waits for Wi-Fi, any network it knows; Allow updates over cellular in the options lets it download over cellular too, with a usable signal, which on a pay-as-you-go SIM costs more than weeks of tracking.
 
 ## Known limitations
 
@@ -94,11 +94,11 @@ The dongle downloads from Home Assistant's external HTTPS address (Settings → 
 
 ## Troubleshooting
 
-Diagnostics (the device's ⋮ menu → Download diagnostics) are safe to post: they count the batches and records received, those missed or sent twice, and how late the newest one arrived, with the webhook ID redacted, no coordinates and no firmware image link. For more, turn on debug logging (Settings → Devices & services → Freematics → ⋮ → Enable debug logging): each batch and every record in it is logged, coordinates included, so check a debug log before posting it.
+Diagnostics (the device's ⋮ menu → Download diagnostics) are safe to post: they count the batches and records received, those missed or sent twice, and how late the newest one arrived, with the webhook ID redacted, no coordinates and no firmware image link. For more, turn on debug logging (Settings → Devices & services → Compact GPS Tracker → ⋮ → Enable debug logging): each batch and every record in it is logged, coordinates included, so check a debug log before posting it.
 
 ## Removal
 
-Settings → Devices & services → Compact GPS Tracker → the dongle's ⋮ menu → Delete: this removes its device and entities, its webhook (and Home Assistant Cloud's address for it) and what it stored, including an uploaded firmware image. Then take `ha_webhook_url` and the webhook uplink out of the dongle's ESPHome config, or it keeps posting to an address that no longer answers. To remove the integration itself, delete every dongle, then remove Freematics in the Marketplace (or delete `config/custom_components/compact_gps_tracker/`) and restart Home Assistant.
+Settings → Devices & services → Compact GPS Tracker → the dongle's ⋮ menu → Delete: this removes its device and entities, its webhook (and Home Assistant Cloud's address for it) and what it stored, including an uploaded firmware image. Then take `ha_webhook_url` and the webhook uplink out of the dongle's ESPHome config, or it keeps posting to an address that no longer answers. To remove the integration itself, delete every dongle, then remove Compact GPS Tracker in the Marketplace (or delete `config/custom_components/compact_gps_tracker/`) and restart Home Assistant.
 
 ## Test builds
 

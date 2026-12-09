@@ -1,8 +1,9 @@
 """Firmware updates for a dongle that rarely sees Device Builder on Wi-Fi: an
 admin uploads the image (Device Builder's "OTA format" download) in the
-options; it's kept in the dongle's folder and served at a link with a random
-key. While an install waits, each answer to the dongle carries a letter; once
-it can download, the dongle asks for the link, which goes only to it. The link
+options; it's kept deflated in the dongle's folder (about two thirds of its
+size, so less cellular data) and served at a link with a random key. While an
+install waits, each answer to the dongle carries a letter; once it can
+download, the dongle asks for the link, which goes only to it. The link
 isn't Home Assistant Cloud's webhook relay, which can't carry a binary
 download, but Home Assistant's own external address."""
 
@@ -11,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import secrets
+import zlib
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -25,7 +27,10 @@ from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-IMAGE_FILE = "firmware.bin"
+IMAGE_FILE = "firmware.deflate"
+# Raw deflate with a 4 KB window: what ESPHome's OTA inflater on the dongle
+# takes (its window is its output buffer).
+_WINDOW_BITS = 12
 # The dongle's app partition is 7.75 MB; its images are about 1 MB.
 MAX_IMAGE_SIZE = 7 * 1024 * 1024
 # What the dongle keeps of a link (FirmwareOffer::URL_MAX in its firmware).
@@ -51,8 +56,8 @@ class Image:
     """An uploaded image: what it is, and where the dongle downloads it."""
 
     image_id: str  # 16 hex digits: the dongle reports the same for its running image
-    md5: str
-    size: int
+    md5: str  # of the image, not the deflated file
+    size: int  # the image's
     project: str
     built: str  # "Dec  9 2026 00:04:12", as the image says
     key: str  # the link's random part
@@ -65,6 +70,12 @@ class Image:
 
 def _text(raw: bytes) -> str:
     return raw.split(b"\0", 1)[0].decode("ascii", "replace")
+
+
+def deflate(data: bytes) -> bytes:
+    """The image as the dongle downloads it."""
+    compressor = zlib.compressobj(9, zlib.DEFLATED, -_WINDOW_BITS, 9)
+    return compressor.compress(data) + compressor.flush()
 
 
 def read_image(data: bytes) -> tuple[str, str, str]:
@@ -117,13 +128,13 @@ class FirmwareStore:
         image_id, project, built = read_image(data)
         image = Image(
             image_id=image_id,
-            md5=hashlib.md5(data).hexdigest(),  # what ESPHome's update checks
+            md5=hashlib.md5(data).hexdigest(),  # what the dongle checks
             size=len(data),
             project=project,
             built=built,
             key=secrets.token_hex(16),
         )
-        await self._hass.async_add_executor_job(self._write, data)
+        await self._hass.async_add_executor_job(self._write, deflate(data))
         self._forget_key()
         self.image = image
         self._hass.data.setdefault(DATA_KEYS, {})[image.key] = self.path
@@ -177,7 +188,8 @@ class FirmwareStore:
 
     def offer(self) -> str | None:
         """The second line of the answer to the dongle's request for the link:
-        "<md5> <url>"; None when it can't be offered."""
+        "<md5> <size> <url>", the image's MD5 and size; None when it can't be
+        offered."""
         try:
             url = self.url()
         except FirmwareError as err:
@@ -187,7 +199,7 @@ class FirmwareStore:
             return None
         self._warned = None
         assert self.image is not None  # url() needs one
-        return f"{self.image.md5} {url}"
+        return f"{self.image.md5} {self.image.size} {url}"
 
 
 def async_register_view(hass: HomeAssistant) -> None:
@@ -206,7 +218,7 @@ class FirmwareView(HomeAssistantView):
     requires_auth = False
 
     async def get(self, request: web.Request, key: str) -> web.StreamResponse:
-        """The image."""
+        """The image, deflated."""
         hass = request.app[KEY_HASS]
         path: Path | None = hass.data.get(DATA_KEYS, {}).get(key)
         if path is None or not await hass.async_add_executor_job(path.is_file):

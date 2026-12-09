@@ -8,6 +8,7 @@ import hashlib
 import itertools
 import logging
 import time
+import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -197,9 +198,10 @@ async def test_an_update_from_upload_to_install(
     response = await post(client, b"?F")
     assert response.status == 200
     letters, line = (await response.text()).split("\n")
-    md5, link = line.split(" ")
+    md5, size, link = line.split(" ")
     assert letters == "W"
     assert md5 == hashlib.md5(data).hexdigest()
+    assert int(size) == len(data)
     assert link.startswith(f"{EXTERNAL}/api/compact_gps_tracker_firmware/")
     assert len(link) <= firmware.MAX_URL
     # The key in the link is never logged: it opens an image with secrets
@@ -207,7 +209,8 @@ async def test_an_update_from_upload_to_install(
 
     download = await client.get(link.removeprefix(EXTERNAL))
     assert download.status == 200
-    assert await download.read() == data
+    # Deflated, with no more than the 4 KB window the dongle's inflater keeps
+    assert zlib.decompressobj(-12).decompress(await download.read()) == data
     assert (await client.get("/api/compact_gps_tracker_firmware/nope")).status == 404
 
     # The dongle restarts into it and says so with its identity; the image,
@@ -251,10 +254,11 @@ async def test_a_new_upload_replaces_the_image(
     """One image per dongle: a new upload takes the old one's place."""
     await upload(hass, loaded, tmp_path, image(NEW))
     first = loaded.runtime_data.updates.image
-    await upload(hass, loaded, tmp_path, image("ffeeddccbbaa9988", size=8192))
+    second = image("ffeeddccbbaa9988", size=8192)
+    await upload(hass, loaded, tmp_path, second)
     updates = loaded.runtime_data.updates
     assert [p.name for p in updates.folder.iterdir()] == [updates.path.name]
-    assert updates.path.stat().st_size == 8192
+    assert updates.path.read_bytes() == firmware.deflate(second)
     assert first.key not in hass.data[firmware.DATA_KEYS]
 
 
@@ -390,7 +394,7 @@ async def test_the_image_survives_a_restart(
     assert hass.states.get(ENTITY).attributes["latest_version"].endswith("(a1b2c3d4)")
     response = await post(client, b"?F")
     assert response.status == 200
-    link = (await response.text()).split(" ")[1]
+    link = (await response.text()).split(" ")[-1]
     assert (await client.get(link.removeprefix(EXTERNAL))).status == 200
     # Unloaded: no longer served
     assert await hass.config_entries.async_unload(loaded.entry_id)
