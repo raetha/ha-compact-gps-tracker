@@ -137,6 +137,12 @@
       },
       "upload_log": {
         "name": "Request log upload"
+      },
+      "clear_log": {
+        "name": "Request log clear"
+      },
+      "restart": {
+        "name": "Request restart"
       }
     }
   },

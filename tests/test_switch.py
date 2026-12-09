@@ -51,6 +51,27 @@ async def test_keep_awake_goes_with_the_next_answer_once(
     assert await answer(hass_client_no_auth, trip()[1:]) == (200, "")
 
 
+async def test_clear_log_and_restart_go_once_with_an_upload(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """Clear and restart go once; an upload asked with them stays until the
+    (new) log is here. The dongle clears before it uploads."""
+    for entity in (
+        "switch.volvo_request_log_clear",
+        "switch.volvo_request_restart",
+        "switch.volvo_request_log_upload",
+    ):
+        await hass.services.async_call(
+            "switch", "turn_on", {ATTR_ENTITY_ID: entity}, blocking=True
+        )
+        assert hass.states.get(entity).state == "on"
+    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "CLR")
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.volvo_request_log_clear").state == "off"
+    assert hass.states.get("switch.volvo_request_restart").state == "off"
+    assert await answer(hass_client_no_auth, trip()[1:]) == (200, "L")
+
+
 async def test_a_request_can_be_withdrawn(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
 ) -> None:

@@ -15,7 +15,9 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from . import FreematicsConfigEntry
 from .const import (
     DOMAIN,
+    REQUEST_CLEAR_LOG,
     REQUEST_KEEP_AWAKE,
+    REQUEST_RESTART,
     REQUEST_UPLOAD_LOG,
 )
 from .entity import FreematicsEntity
@@ -44,6 +46,18 @@ REQUESTS: tuple[FreematicsRequestDescription, ...] = (
         entity_category=EntityCategory.CONFIG,
         request=REQUEST_UPLOAD_LOG,
     ),
+    FreematicsRequestDescription(
+        key="clear_log",
+        translation_key="clear_log",
+        entity_category=EntityCategory.CONFIG,
+        request=REQUEST_CLEAR_LOG,
+    ),
+    FreematicsRequestDescription(
+        key="restart",
+        translation_key="restart",
+        entity_category=EntityCategory.CONFIG,
+        request=REQUEST_RESTART,
+    ),
 )
 
 
@@ -66,8 +80,8 @@ async def async_setup_entry(
 
 
 class FreematicsRequest(FreematicsEntity, SwitchEntity):
-    """On while the request waits: for the dongle's next batch (stay awake),
-    or until its log has arrived (upload log).
+    """On while the request waits: for the dongle's next batch (stay awake,
+    clear log, restart), or until its log has arrived (upload log).
     Turning it off withdraws it."""
 
     entity_description: FreematicsRequestDescription

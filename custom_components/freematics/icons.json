@@ -89,6 +89,12 @@
       },
       "upload_log": {
         "default": "mdi:file-upload-outline"
+      },
+      "clear_log": {
+        "default": "mdi:delete-sweep"
+      },
+      "restart": {
+        "default": "mdi:restart"
       }
     }
   }

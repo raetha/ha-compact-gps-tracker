@@ -53,8 +53,14 @@ REQUEST_UPLOAD_LOG: Final = "L"
 REQUEST_UPDATE: Final = "U"
 REQUEST_UPDATE_WIFI: Final = "W"
 REQUESTS_UPDATE: Final = frozenset({REQUEST_UPDATE, REQUEST_UPDATE_WIFI})
+# Clear the log on the dongle's card, before an upload asked with it: sent once
+REQUEST_CLEAR_LOG: Final = "C"
+# Restart (two seconds after the answer): sent once
+REQUEST_RESTART: Final = "R"
 # Requests the dongle acts on when it gets them: dropped once sent
-REQUESTS_ONCE: Final = frozenset({REQUEST_KEEP_AWAKE})
+REQUESTS_ONCE: Final = frozenset(
+    {REQUEST_KEEP_AWAKE, REQUEST_CLEAR_LOG, REQUEST_RESTART}
+)
 KNOWN_REQUESTS: Final = frozenset(
     {REQUEST_UPLOAD_LOG, *REQUESTS_UPDATE, *REQUESTS_ONCE}
 )
