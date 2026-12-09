@@ -139,5 +139,35 @@
         "name": "Request log upload"
       }
     }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Firmware updates",
+        "description": "Upload a firmware image here, then install it from the dongle's Firmware update entity. The dongle downloads it once it's parked and online, with ESPHome for Freematics' `uplink-ha-firmware.yaml` package; it needs Home Assistant reachable at an external HTTPS address (Home Assistant Cloud's remote access counts). An older image rolls the dongle back.\n\nUploaded image: {image}\n\n**Cellular data:** an image is about 1 MB, and each try downloads all of it again. Over a pay-as-you-go SIM that's far more than the dongle uses in weeks, so it's off by default and the dongle waits for Wi-Fi (any network it knows).",
+        "data": {
+          "firmware": "Firmware image",
+          "update_over_cellular": "Allow updates over cellular",
+          "remove_firmware": "Remove the uploaded image"
+        },
+        "data_description": {
+          "firmware": "ESPHome Device Builder: the dongle's menu, Download, \"OTA format\" (a .bin file). Replaces any image uploaded before.",
+          "update_over_cellular": "Off: the dongle waits for Wi-Fi. On: it may download over cellular too, with a usable signal (about 1 MB of data each try).",
+          "remove_firmware": "Deletes the image and withdraws an install that's waiting."
+        }
+      }
+    },
+    "error": {
+      "not_an_image": "That isn't an ESP32 firmware image: use Device Builder's \"OTA format\" download.",
+      "image_too_large": "That file is too large for the dongle."
+    }
+  },
+  "exceptions": {
+    "update_no_external_url": {
+      "message": "The dongle needs Home Assistant at an external HTTPS address to download the image: set one under Settings → System → Network, or use Home Assistant Cloud's remote access."
+    },
+    "update_url_too_long": {
+      "message": "Home Assistant's external address is too long for the dongle's link to the image."
+    }
   }
 }

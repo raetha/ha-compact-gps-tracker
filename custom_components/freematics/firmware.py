@@ -1,0 +1,217 @@
+"""Firmware updates for a dongle that rarely sees Device Builder on Wi-Fi: an
+admin uploads the image (Device Builder's "OTA format" download) in the
+options; it's kept in the dongle's folder and served at a link with a random
+key. While an install waits, each answer to the dongle carries a letter; once
+it can download, the dongle asks for the link, which goes only to it. The link
+isn't Home Assistant Cloud's webhook relay, which can't carry a binary
+download, but Home Assistant's own external address."""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import secrets
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+from aiohttp import hdrs, web
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
+from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.helpers.storage import Store
+
+from .const import DOMAIN
+
+_LOGGER = logging.getLogger(__name__)
+
+IMAGE_FILE = "firmware.bin"
+# The dongle's app partition is 7.75 MB; its images are about 1 MB.
+MAX_IMAGE_SIZE = 7 * 1024 * 1024
+# What the dongle keeps of a link (FirmwareOffer::URL_MAX in its firmware).
+MAX_URL = 160
+VIEW_URL = "/api/freematics_firmware/{key}"
+DATA_VIEW = f"{DOMAIN}_firmware_view"
+DATA_KEYS = f"{DOMAIN}_firmware_keys"  # link key -> the image's path
+STORAGE_VERSION = 1
+
+# An ESP32 app image: its header (24 bytes), the first segment's (8), then
+# the app description (esp_app_desc_t).
+_IMAGE_MAGIC = 0xE9
+_DESC_AT = 32
+_DESC_MAGIC = b"\x32\x54\xcd\xab"  # 0xABCD5432, little-endian
+
+
+class FirmwareError(Exception):
+    """Not an image the dongle can install; the message is a translation key."""
+
+
+@dataclass
+class Image:
+    """An uploaded image: what it is, and where the dongle downloads it."""
+
+    image_id: str  # 16 hex digits: the dongle reports the same for its running image
+    md5: str
+    size: int
+    project: str
+    built: str  # "Dec  9 2026 00:04:12", as the image says
+    key: str  # the link's random part
+
+    @property
+    def label(self) -> str:
+        """How Home Assistant shows the version: when it was built, and its ID."""
+        return f"{' '.join(self.built.split())} ({self.image_id[:8]})"
+
+
+def _text(raw: bytes) -> str:
+    return raw.split(b"\0", 1)[0].decode("ascii", "replace")
+
+
+def read_image(data: bytes) -> tuple[str, str, str]:
+    """The image's ID, project name and build time; FirmwareError when it
+    isn't an ESP32 app image."""
+    if len(data) > MAX_IMAGE_SIZE:
+        raise FirmwareError("image_too_large")
+    if len(data) < _DESC_AT + 176 or data[0] != _IMAGE_MAGIC:
+        raise FirmwareError("not_an_image")
+    desc = data[_DESC_AT : _DESC_AT + 176]
+    if desc[:4] != _DESC_MAGIC:
+        raise FirmwareError("not_an_image")
+    project = _text(desc[48:80])
+    built = f"{_text(desc[96:112])} {_text(desc[80:96])}"
+    # esp_app_get_elf_sha256() on the dongle gives the first 8 bytes as hex
+    image_id = desc[144:152].hex()
+    return image_id, project, built
+
+
+class FirmwareStore:
+    """One dongle's uploaded image."""
+
+    def __init__(self, hass: HomeAssistant, entry_id: str) -> None:
+        self._hass = hass
+        self._entry_id = entry_id
+        self.folder = Path(hass.config.path(DOMAIN, entry_id))
+        self._store: Store[dict[str, Any]] = Store(
+            hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}.firmware"
+        )
+        self.image: Image | None = None
+        self._warned: str | None = None  # why the image couldn't be offered, last time
+
+    @property
+    def path(self) -> Path:
+        return self.folder / IMAGE_FILE
+
+    async def async_load(self) -> None:
+        """Restore the uploaded image, if its file is still there."""
+        if not (data := await self._store.async_load()):
+            return
+        if await self._hass.async_add_executor_job(self._image_kept):
+            self.image = Image(**data)
+            self._hass.data.setdefault(DATA_KEYS, {})[self.image.key] = self.path
+
+    def _image_kept(self) -> bool:
+        return self.path.is_file()
+
+    async def async_set(self, data: bytes) -> Image:
+        """Keep a new image (FirmwareError when it isn't one), replacing any."""
+        image_id, project, built = read_image(data)
+        image = Image(
+            image_id=image_id,
+            md5=hashlib.md5(data).hexdigest(),  # what ESPHome's update checks
+            size=len(data),
+            project=project,
+            built=built,
+            key=secrets.token_hex(16),
+        )
+        await self._hass.async_add_executor_job(self._write, data)
+        self._forget_key()
+        self.image = image
+        self._hass.data.setdefault(DATA_KEYS, {})[image.key] = self.path
+        await self._store.async_save(asdict(image))
+        _LOGGER.info("Firmware image %s uploaded (%d bytes)", image.label, image.size)
+        return image
+
+    def _write(self, data: bytes) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
+        part = self.path.with_name(IMAGE_FILE + ".part")
+        part.write_bytes(data)
+        part.replace(self.path)
+
+    async def async_remove(self) -> None:
+        """Delete the image (the entry was deleted, or the admin removed it)."""
+        self._forget_key()
+        self.image = None
+        await self._store.async_remove()
+        await self._hass.async_add_executor_job(
+            lambda: self.path.unlink(missing_ok=True)
+        )
+
+    def async_stop(self) -> None:
+        """Stop serving the image (the entry is unloaded)."""
+        self._forget_key()
+
+    def _forget_key(self) -> None:
+        if self.image is not None:
+            self._hass.data.get(DATA_KEYS, {}).pop(self.image.key, None)
+
+    def url(self) -> str:
+        """The image's link: Home Assistant's external HTTPS address (Home
+        Assistant Cloud's remote access counts, its webhook relay doesn't).
+        FirmwareError when there's none, or it's too long for the dongle."""
+        # Installing needs an image, and removing it withdraws the install
+        assert self.image is not None
+        try:
+            base = get_url(
+                self._hass,
+                allow_internal=False,
+                allow_ip=False,
+                require_ssl=True,
+                allow_cloud=True,
+            )
+        except NoURLAvailableError as err:
+            raise FirmwareError("no_external_url") from err
+        url = base + VIEW_URL.format(key=self.image.key)
+        if len(url) > MAX_URL:
+            raise FirmwareError("url_too_long")
+        return url
+
+    def offer(self) -> str | None:
+        """The second line of the answer to the dongle's request for the link:
+        "<md5> <url>"; None when it can't be offered."""
+        try:
+            url = self.url()
+        except FirmwareError as err:
+            if str(err) != self._warned:
+                _LOGGER.warning("The firmware update can't be offered: %s", err)
+                self._warned = str(err)
+            return None
+        self._warned = None
+        assert self.image is not None  # url() needs one
+        return f"{self.image.md5} {url}"
+
+
+def async_register_view(hass: HomeAssistant) -> None:
+    """Serve the uploaded images (once, for every dongle)."""
+    if not hass.data.get(DATA_VIEW):
+        hass.http.register_view(FirmwareView())
+        hass.data[DATA_VIEW] = True
+
+
+class FirmwareView(HomeAssistantView):
+    """An uploaded image, for the dongle: no login (it has none), only the
+    link's random key, which only the dongle's answers carry."""
+
+    url = VIEW_URL
+    name = "api:freematics:firmware"
+    requires_auth = False
+
+    async def get(self, request: web.Request, key: str) -> web.StreamResponse:
+        """The image."""
+        hass = request.app[KEY_HASS]
+        path: Path | None = hass.data.get(DATA_KEYS, {}).get(key)
+        if path is None or not await hass.async_add_executor_job(path.is_file):
+            return web.Response(status=404)
+        _LOGGER.info("A dongle is downloading its firmware update")
+        return web.FileResponse(
+            path, headers={hdrs.CONTENT_TYPE: "application/octet-stream"}
+        )

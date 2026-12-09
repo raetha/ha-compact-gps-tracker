@@ -13,6 +13,7 @@ A Home Assistant integration for Freematics ONE+ GPS dongles running [ESPHome fo
   - Request stay awake (timed) turns on the dongle's own "Stay awake for 30min" switch, for an update from Device Builder on Wi-Fi: it stays awake for that long (the dongle's `standby_stay_awake`), not until turned off. The request turns itself off once sent; a dongle that gets it on cellular keeps it, through sleep too, and stays awake once it's on Wi-Fi (needs the dongle's standby package);
   - Request log upload has the dongle send its SD card log over Wi-Fi only (never cellular), staying awake until it's sent (needs its `sd-logs-upload.yaml`). The request stays on, and goes with every answer, until the log has arrived, so a dongle that gets it on cellular sends the log once it's on Wi-Fi, even after sleeping or restarting; it sends at most the last 2 MB of each of its two files. An upload cut short (the dongle lost Wi-Fi and went to sleep) goes on where it was at its next wake on Wi-Fi, so a large log may take several wakes but doesn't keep the dongle awake for long (at most 2 minutes after Wi-Fi drops; after six failed chunks in a row the dongle rests the upload until its next wake). Home Assistant keeps the two files for a day in its config folder (`freematics/<entry ID>/`, one folder per dongle), links them in a notification for downloading behind Home Assistant's login, then deletes them (or as soon as you dismiss the notification); the request turns itself off when the log has arrived.
 - the car's own values, from a dongle with ESPHome for Freematics' optional `obd-read.yaml`: fuel level, high-voltage battery (a hybrid's or an EV's, when the car reports it), odometer, stored and pending fault codes (each a count, with the codes as an attribute; pending ones are an early warning, not yet confirmed) and a check engine problem sensor, each as of the latest trip's stop that read it, and the VIN as a diagnostic; they appear with the first batch that carries one, so a dongle without the package has none;
+- firmware updates, for a dongle with ESPHome for Freematics' optional `uplink-ha-firmware.yaml` (see [Firmware updates](#firmware-updates));
 - an impact event entity, fired when the dongle's motion sensor measures a jolt beyond its threshold (4 g by default), with the peak and where it happened: an automation can tell the family or call for help.
 
 No Traccar server is needed, and it uses little cellular data: a record is about 11 bytes (15 as the base64 text that goes over the air), sent in batches every 5 minutes (the dongle's `ha_send_interval`) and at once when a trip starts or stops. Home Assistant can't store back-dated positions, so records sent late (after a coverage gap) update the device to the newest one without a track history; for drive history and replay, run Traccar as well (the dongle can report to both).
@@ -70,6 +71,18 @@ A car out of coverage for a long drive fires it too; the dongle keeps what it re
 
 Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_send_interval`), at once when a trip starts or stops, one record every 15 minutes while parked and awake (`ha_heartbeat_interval`), and one before it sleeps saying when it will report next. Each batch moves every entity to the newest record in it. The answer to a batch is empty unless a request waits: a letter each.
 
+## Firmware updates
+
+A dongle with ESPHome for Freematics' `uplink-ha-firmware.yaml` (installed once with Device Builder) reports the firmware image it runs, and gets a Firmware update entity. To update it, or roll it back:
+
+1. In ESPHome Device Builder, the dongle's menu → Download → "OTA format" (a `.bin` file).
+2. Settings → Devices & services → Freematics → the dongle's Configure: upload the image. The update entity shows it as the latest version; any image other than the running one counts, so an older one rolls back.
+3. Install it from the update entity. The request waits for the dongle's next batch; the dongle downloads the image once it's parked, with enough memory and its car battery not low, and restarts into it (one that doesn't start properly rolls back by itself). The entity shows the install in progress until the dongle reports running the image. Removing the image in the options withdraws an install that's waiting.
+
+The dongle downloads from Home Assistant's external HTTPS address (Settings → System → Network, or Home Assistant Cloud's remote access), at a link with a random key that only the dongle gets, and only once it's ready to download. Home Assistant Cloud's webhook relay can't carry the download.
+
+**Cellular data:** an image is about 1.2 MB, and a download cut short starts over. By default the dongle waits for Wi-Fi, any network it knows; Allow updates over cellular in the options lets it download over cellular too, with a usable signal, which on a pay-as-you-go SIM costs more than weeks of tracking.
+
 ## Known limitations
 
 - Home Assistant can't store back-dated states: records that arrive late (after a coverage gap) move the device to the newest one, without the track in between in the history. Trip starts and stops still fire, carrying the time they were recorded. For drive history and replay, run Traccar as well.
@@ -79,11 +92,11 @@ Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_s
 
 ## Troubleshooting
 
-Diagnostics (the device's ⋮ menu → Download diagnostics) are safe to post: they count the batches and records received, those missed or sent twice, and how late the newest one arrived, with the webhook ID redacted and no coordinates. For more, turn on debug logging (Settings → Devices & services → Freematics → ⋮ → Enable debug logging): each batch and every record in it is logged, coordinates included, so check a debug log before posting it.
+Diagnostics (the device's ⋮ menu → Download diagnostics) are safe to post: they count the batches and records received, those missed or sent twice, and how late the newest one arrived, with the webhook ID redacted, no coordinates and no firmware image link. For more, turn on debug logging (Settings → Devices & services → Freematics → ⋮ → Enable debug logging): each batch and every record in it is logged, coordinates included, so check a debug log before posting it.
 
 ## Removal
 
-Settings → Devices & services → Freematics → the dongle's ⋮ menu → Delete: this removes its device and entities, its webhook (and Home Assistant Cloud's address for it) and what it stored. Then take `ha_webhook_url` and the webhook uplink out of the dongle's ESPHome config, or it keeps posting to an address that no longer answers. To remove the integration itself, delete every dongle, then remove Freematics in the Marketplace (or delete `config/custom_components/freematics/`) and restart Home Assistant.
+Settings → Devices & services → Freematics → the dongle's ⋮ menu → Delete: this removes its device and entities, its webhook (and Home Assistant Cloud's address for it) and what it stored, including an uploaded firmware image. Then take `ha_webhook_url` and the webhook uplink out of the dongle's ESPHome config, or it keeps posting to an address that no longer answers. To remove the integration itself, delete every dongle, then remove Freematics in the Marketplace (or delete `config/custom_components/freematics/`) and restart Home Assistant.
 
 ## Test builds
 

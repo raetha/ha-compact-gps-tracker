@@ -62,5 +62,18 @@ async def async_get_config_entry_diagnostics(
             else None
         ),
         "requests": sorted(device.requests),
+        # The image, not its link: the key in it opens an image with the
+        # dongle's secrets
+        "image": device.image,
+        "uploaded_image": (
+            {
+                "image_id": image.image_id,
+                "size": image.size,
+                "project": image.project,
+                "built": image.built,
+            }
+            if device.updates and (image := device.updates.image)
+            else None
+        ),
         "log_upload": device.upload,
     }

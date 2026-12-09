@@ -8,6 +8,7 @@ First release: Freematics ONE+ GPS dongles running ESPHome for Freematics, in Ho
 
 ### Added
 
+- Firmware updates, for dongles with ESPHome for Freematics' firmware update package: upload an image (Device Builder's "OTA format" download) in the options and install it from the dongle's Firmware update entity, which appears once the dongle reports the image it runs. An older image rolls back. The dongle downloads it from Home Assistant's external HTTPS address once it's parked, over Wi-Fi only unless the options allow cellular (about 1.2 MB each try); the link, with a random key, goes only to the dongle and only when it's ready to download.
 - The car's own values, for dongles with ESPHome for Freematics' OBD package: fuel level, high-voltage battery (a hybrid's or an EV's, when the car reports it), odometer, stored and pending fault codes (each a count, with the codes as an attribute), a check engine problem sensor and the VIN (diagnostic), each as of the newest trip's stop that read it. They appear with the first batch that carries one, so dongles without the package get none; diagnostics redact the VIN.
 - The device's serial number: the 8-character ID Freematics' own firmware shows and reports for the dongle, worked out from the MAC address the dongle already sends (the dongle has no serial number of its own).
 - Each dongle is added with a name and gets its own webhook: Home Assistant Cloud's address when you subscribe, otherwise Home Assistant's external HTTPS address; Reconfigure shows it again.
