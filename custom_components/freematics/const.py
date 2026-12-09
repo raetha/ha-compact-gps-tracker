@@ -57,6 +57,8 @@ REQUESTS_UPDATE: Final = frozenset({REQUEST_UPDATE, REQUEST_UPDATE_WIFI})
 REQUEST_CLEAR_LOG: Final = "C"
 # Restart (two seconds after the answer): sent once
 REQUEST_RESTART: Final = "R"
+# Wait while a log upload is asked: the log first, then these
+HELD_FOR_LOG: Final = frozenset({REQUEST_CLEAR_LOG, REQUEST_RESTART})
 # Requests the dongle acts on when it gets them: dropped once sent
 REQUESTS_ONCE: Final = frozenset(
     {REQUEST_KEEP_AWAKE, REQUEST_CLEAR_LOG, REQUEST_RESTART}

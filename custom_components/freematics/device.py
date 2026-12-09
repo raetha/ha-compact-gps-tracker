@@ -24,10 +24,12 @@ from .const import (
     EVENT_IMPACT,
     EVENT_TRIP_STARTED,
     EVENT_TRIP_STOPPED,
+    HELD_FOR_LOG,
     KNOWN_REQUESTS,
     LIVE_WINDOW,
     REQUEST_UPDATE,
     REQUEST_UPDATE_WIFI,
+    REQUEST_UPLOAD_LOG,
     REQUESTS_ONCE,
     REQUESTS_UPDATE,
     SLEEP_GRACE,
@@ -485,12 +487,18 @@ class FreematicsDevice:
     def async_answer(self) -> str:
         """The answer to a batch just taken: the requests waiting, as letters.
 
-        A request to stay awake or read is sent once: the dongle acts
-        on the answer it gets (one it missed sends the batch again, without
-        the request).
+        Stay awake, clear log and restart are sent once: the dongle acts on
+        the answer it gets (one it missed sends the batch again, without the
+        request). Asked together, they go in order: the log upload first
+        (clear and restart wait until the log has arrived), then the clear,
+        then the restart (the dongle restarts two seconds after the answer);
+        a firmware update waits on the dongle for an upload under way.
         """
-        answer = "".join(sorted(self.requests))
-        if sent := self.requests & REQUESTS_ONCE:
+        due = set(self.requests)
+        if REQUEST_UPLOAD_LOG in due:
+            due -= HELD_FOR_LOG
+        answer = "".join(sorted(due))
+        if sent := due & REQUESTS_ONCE:
             self.requests -= sent
             _LOGGER.info("%s was asked: %s", self._name, "".join(sorted(sent)))
             self._changed()

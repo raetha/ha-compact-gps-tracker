@@ -51,11 +51,12 @@ async def test_keep_awake_goes_with_the_next_answer_once(
     assert await answer(hass_client_no_auth, trip()[1:]) == (200, "")
 
 
-async def test_clear_log_and_restart_go_once_with_an_upload(
+async def test_clear_log_and_restart_wait_for_the_log(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
 ) -> None:
-    """Clear and restart go once; an upload asked with them stays until the
-    (new) log is here. The dongle clears before it uploads."""
+    """Asked with a log upload, clear and restart wait until the log is here
+    (or the upload is withdrawn), then go once, in one answer: the dongle
+    clears at once and restarts two seconds later."""
     for entity in (
         "switch.volvo_request_log_clear",
         "switch.volvo_request_restart",
@@ -64,12 +65,21 @@ async def test_clear_log_and_restart_go_once_with_an_upload(
         await hass.services.async_call(
             "switch", "turn_on", {ATTR_ENTITY_ID: entity}, blocking=True
         )
-        assert hass.states.get(entity).state == "on"
-    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "CLR")
+    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "L")
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.volvo_request_log_clear").state == "on"
+    assert hass.states.get("switch.volvo_request_restart").state == "on"
+    await hass.services.async_call(
+        "switch",
+        "turn_off",
+        {ATTR_ENTITY_ID: "switch.volvo_request_log_upload"},
+        blocking=True,
+    )
+    assert await answer(hass_client_no_auth, trip()[1:2]) == (200, "CR")
     await hass.async_block_till_done()
     assert hass.states.get("switch.volvo_request_log_clear").state == "off"
     assert hass.states.get("switch.volvo_request_restart").state == "off"
-    assert await answer(hass_client_no_auth, trip()[1:]) == (200, "L")
+    assert await answer(hass_client_no_auth, trip()[2:3]) == (200, "")
 
 
 async def test_a_request_can_be_withdrawn(
