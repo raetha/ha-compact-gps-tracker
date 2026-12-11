@@ -32,6 +32,7 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 
 
 ### Internal
+- The README says why a stored fault code is often not pending too.
 
 - The README's setup points at the dongle's single example config (`examples/car.yaml`), which replaced the separate Traccar and Home Assistant examples.
 - The quality scale check reads Home Assistant's rule list through GitHub's API with the workflow's token in CI (the raw file is rate-limited on shared runners) and retries a rate limit or outage twice, as ha-dockhand's does.
