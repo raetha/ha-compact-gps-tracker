@@ -48,6 +48,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
     updates = FirmwareStore(hass, entry.entry_id)
     await updates.async_load()
     device.updates = updates
+    device.async_check_installed()
     firmware.async_register_view(hass)
     entry.async_on_unload(updates.async_stop)
     entry.runtime_data = device

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import logging
+import re
 import secrets
 import zlib
 from dataclasses import asdict, dataclass
@@ -44,6 +45,9 @@ STORAGE_VERSION = 1
 # the app description (esp_app_desc_t).
 _IMAGE_MAGIC = 0xE9
 _DESC_AT = 32
+# ESPHome's build time, in every image it builds ("compiled on ..."): ESPHome
+# builds reproducibly, so the app description's own time and date are empty.
+_ESPHOME_BUILT = re.compile(rb"(20\d\d-\d\d-\d\d \d\d:\d\d):\d\d [+-]\d{4}")
 _DESC_MAGIC = b"\x32\x54\xcd\xab"  # 0xABCD5432, little-endian
 
 
@@ -55,17 +59,31 @@ class FirmwareError(Exception):
 class Image:
     """An uploaded image: what it is, and where the dongle downloads it."""
 
-    image_id: str  # 16 hex digits: the dongle reports the same for its running image
+    image_id: str  # 16 hex digits; the dongle reports the first 8 for its running image
     md5: str  # of the image, not the deflated file
     size: int  # the image's
     project: str
-    built: str  # "Dec  9 2026 00:04:12", as the image says
+    built: (
+        str  # "2026-12-11 07:30" (ESPHome's), or "Dec  9 2026 00:04:12"; may be empty
+    )
     key: str  # the link's random part
 
     @property
     def label(self) -> str:
         """How Home Assistant shows the version: when it was built, and its ID."""
-        return f"{' '.join(self.built.split())} ({self.image_id[:8]})"
+        if built := " ".join(self.built.split()):
+            return f"{built} ({self.image_id[:8]})"
+        return self.image_id[:8]
+
+    def runs_on(self, running: str | None) -> bool:
+        """Whether the dongle's running image is this one. It reports the
+        first 8 hex digits of the image's ID (ESP-IDF keeps only that many by
+        default), not all 16."""
+        return (
+            running is not None
+            and len(running) >= 8
+            and (self.image_id.startswith(running) or running.startswith(self.image_id))
+        )
 
 
 def _text(raw: bytes) -> str:
@@ -89,7 +107,9 @@ def read_image(data: bytes) -> tuple[str, str, str]:
     if desc[:4] != _DESC_MAGIC:
         raise FirmwareError("not_an_image")
     project = _text(desc[48:80])
-    built = f"{_text(desc[96:112])} {_text(desc[80:96])}"
+    built = f"{_text(desc[96:112])} {_text(desc[80:96])}".strip()
+    if not built and (match := _ESPHOME_BUILT.search(data)):
+        built = match.group(1).decode()
     # esp_app_get_elf_sha256() on the dongle gives the first 8 bytes as hex
     image_id = desc[144:152].hex()
     return image_id, project, built

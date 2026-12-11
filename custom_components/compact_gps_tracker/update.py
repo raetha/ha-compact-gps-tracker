@@ -64,7 +64,7 @@ class CompactGpsFirmware(CompactGpsEntity, UpdateEntity):
         running = self.device.image or ""
         updates = self.device.updates
         if updates is not None and updates.image is not None:
-            if updates.image.image_id == running:
+            if updates.image.runs_on(running):
                 return updates.image.label
         if self.device.firmware:
             return f"{self.device.firmware} ({running[:8]})"

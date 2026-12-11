@@ -48,17 +48,27 @@ FILE_ID = "0b6e4d6a-6b0e-4a43-9f2d-6c1e2d3f4a5b"
 _times = itertools.count(T)
 
 
-def image(image_id: str = NEW, project: str = "volvo", size: int = 4096) -> bytes:
-    """An ESP32 app image as Device Builder's OTA download has it."""
+def image(
+    image_id: str = NEW,
+    project: str = "volvo",
+    size: int = 4096,
+    esphome: bool = False,
+) -> bytes:
+    """An ESP32 app image as Device Builder's OTA download has it. ESPHome
+    builds reproducibly (no time in the app description) and says when it
+    built it in its own text."""
     desc = bytearray(176)
     desc[0:4] = b"\x32\x54\xcd\xab"
     desc[16:21] = b"0.1.0"
     desc[48 : 48 + len(project)] = project.encode()
-    desc[80:88] = b"00:04:12"
-    desc[96:107] = b"Dec  9 2026"
+    if not esphome:
+        desc[80:88] = b"00:04:12"
+        desc[96:107] = b"Dec  9 2026"
     desc[144:152] = bytes.fromhex(image_id)
     head = bytes([0xE9]) + bytes(31)
     data = head + bytes(desc)
+    if esphome:
+        data += b"compiled on %s\x00" + b"2026-12-11 07:30:57 -0500\x00"
     return data + bytes(size - len(data))
 
 
@@ -68,8 +78,9 @@ async def post(client, body: bytes, raw: bool = False):
 
 
 async def report(client, image_id: str = RUNNING, **extra: Any) -> str:
-    """A batch carrying the dongle's identity; the answer's text."""
-    record = {"kind": "heartbeat", "time": next(_times), "image": image_id, **extra}
+    """A batch carrying the dongle's identity; the answer's text. The dongle
+    reports its image's ID as its first 8 hex digits (ESP-IDF's default)."""
+    record = {"kind": "heartbeat", "time": next(_times), "image": image_id[:8], **extra}
     response = await post(client, batch([record]))
     assert response.status == 200
     return await response.text()
@@ -132,6 +143,17 @@ async def external(hass: HomeAssistant) -> None:
 
 def test_read_image() -> None:
     assert read_image(image()) == (NEW, "volvo", "Dec  9 2026 00:04:12")
+    assert read_image(image(esphome=True)) == (NEW, "volvo", "2026-12-11 07:30")
+    no_time = bytearray(image(esphome=True))
+    no_time[no_time.index(b"2026-12-11") :] = bytes(
+        len(no_time) - no_time.index(b"2026-12-11")
+    )
+    assert read_image(bytes(no_time)) == (NEW, "volvo", "")
+    labels = [
+        firmware.Image(NEW, "", 0, "", built, "").label
+        for built in ("2026-12-11 07:30", "")
+    ]
+    assert labels == ["2026-12-11 07:30 (a1b2c3d4)", "a1b2c3d4"]
     for bad in (b"", image()[:100], b"\x00" + image()[1:]):
         with pytest.raises(FirmwareError, match="not_an_image"):
             read_image(bad)
@@ -402,6 +424,30 @@ async def test_the_image_survives_a_restart(
     assert (await client.get(link.removeprefix(EXTERNAL))).status == 404
 
 
+async def test_an_image_installed_before_a_restart_is_deleted_on_load(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+) -> None:
+    """The dongle reports its image once a boot: one that came while the
+    install wasn't recognised (or Home Assistant was down) is caught when the
+    entry loads."""
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    await install(hass)
+    device = loaded.runtime_data
+    path = device.updates.path
+    device.image = NEW[:8]  # as if taken without the check
+    assert await hass.config_entries.async_reload(loaded.entry_id)
+    await hass.async_block_till_done()
+    assert not path.exists()
+    assert loaded.runtime_data.updates.image is None
+    assert hass.states.get(ENTITY).attributes["in_progress"] is False
+
+
 async def test_a_stored_image_whose_file_is_gone(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, tmp_path: Path
 ) -> None:
@@ -437,7 +483,7 @@ async def test_diagnostics_show_the_image_not_its_link(
     await report(client)
     await upload(hass, loaded, tmp_path, image())
     diag = await async_get_config_entry_diagnostics(hass, loaded)
-    assert diag["image"] == RUNNING
+    assert diag["image"] == RUNNING[:8]
     assert diag["uploaded_image"] == {
         "image_id": NEW,
         "size": 4096,

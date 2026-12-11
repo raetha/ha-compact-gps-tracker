@@ -530,14 +530,16 @@ class CompactGpsDevice:
         return f"{letters}\n{line}"
 
     @callback
-    def _update_installed(self) -> None:
-        """The dongle runs the uploaded image: its install no longer waits,
-        and the image is deleted (it's served for nothing else)."""
+    def async_check_installed(self) -> None:
+        """If the dongle runs the uploaded image, its install no longer
+        waits, and the image is deleted (it's served for nothing else). On each
+        report of the running image, and when the entry loads (the image may
+        have been installed while an older version of this code ran)."""
         updates = self.updates
         if (
             updates is None
             or updates.image is None
-            or self.image != updates.image.image_id
+            or not updates.image.runs_on(self.image)
         ):
             return
         if self.update_waiting:
@@ -650,7 +652,7 @@ class CompactGpsDevice:
             if record.image is not None:
                 image_found |= self.image is None
                 self.image = record.image
-                self._update_installed()
+                self.async_check_installed()
             if record.mac is not None and record.mac != self.mac:
                 self.mac = record.mac
                 identity_changed = True
