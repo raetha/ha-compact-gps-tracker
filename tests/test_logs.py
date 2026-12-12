@@ -188,20 +188,25 @@ async def test_chunks_out_of_turn(
     # Not asked for (or withdrawn): taken as nothing, and the answer says so.
     assert await post(client, chunk(1, 0, 4, b"abcd")) == (200, "")
     await request_upload(hass)
+    # No upload under way (Home Assistant restarted): start over.
+    assert await post(client, chunk(0, 0, 8, b"abcd")) == (409, "")
     assert await post(client, chunk(1, 0, 12, b"abcd")) == (200, "L")
     assert await post(client, chunk(1, 4, 12, b"efgh")) == (200, "L")
     # Sent again because the dongle missed the answer: fine.
     assert await post(client, chunk(1, 4, 12, b"efgh")) == (200, "L")
-    # Home Assistant didn't get the one before (or restarted): start over.
-    assert await post(client, chunk(0, 0, 8, b"abcd")) == (409, "")
-    assert await post(client, chunk(1, 10, 12, b"ab")) == (409, "")
+    # Sent again smaller after the dongle gave up on one that arrived, or
+    # ahead of what arrived: where this upload is.
+    assert await post(client, chunk(1, 4, 12, b"ef")) == (409, "@1,8")
+    assert await post(client, chunk(1, 10, 12, b"ab")) == (409, "@1,8")
+    assert await post(client, chunk(0, 0, 8, b"abcd")) == (409, "@1,8")
     # Can't be right
     assert await post(client, chunk(1, 10, 12, b"abcd")) == (400, "")
     assert await post(client, chunk(1, 0, 32 * 1024 * 1024, b"")) == (400, "")
     assert await post(client, base64.b64encode(bytes([2, 7]) + bytes(8))) == (400, "")
     assert hass.states.get(UPLOAD).state == "on"
     stats = loaded.runtime_data.upload
-    assert stats["refused"] == {"409": 2, "400": 2}
+    assert stats["refused"] == {"409": 1, "400": 2}
+    assert stats["realigned"] == 3
     assert stats["chunks"] == 2
     assert stats["bytes"] == 8
     assert "past its file's size" in stats["last_refusal"]

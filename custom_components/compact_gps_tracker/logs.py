@@ -141,7 +141,9 @@ class LogStore:
         """Take a chunk; returns the HTTP status for the dongle and, with 409,
         where to go on ("@<file>,<offset>"; none: start over).
 
-        200; 400 for one that can't be right; 409 for one out of turn. A
+        200; 400 for one that can't be right; 409 for one out of turn, with
+        where this upload is (a chunk Home Assistant got after the dongle gave
+        up on it, then sent again smaller, puts them out of step). A
         dongle that woke with an upload unfinished starts at the first file's
         beginning without the fresh flag: if this upload of that file (same
         size) is under way, the 409 tells it where to go on, so an upload
@@ -178,11 +180,20 @@ class LogStore:
                 self._received
             ):
                 return 200, ""  # sent again: the dongle missed our answer
-            return self._refuse(
-                409,
-                f"file {chunk.file} at {chunk.offset}, expecting file "
-                f"{self._file} at {self._received}",
-            ), ""
+            if self._file is None:
+                return self._refuse(409, f"file {chunk.file} with no upload"), ""
+            # Out of step with an upload under way (a chunk that arrived after
+            # the dongle gave up on it, then sent again smaller): where to go on
+            stats["realigned"] = stats.get("realigned", 0) + 1
+            _LOGGER.debug(
+                "%s sent file %s at %s; going on at file %s at %s",
+                self._name,
+                chunk.file,
+                chunk.offset,
+                self._file,
+                self._received,
+            )
+            return 409, f"@{self._file},{self._received}"
         stats["chunks"] = stats.get("chunks", 0) + 1
         stats["bytes"] = stats.get("bytes", 0) + len(chunk.data)
         if chunk.file == 0:
