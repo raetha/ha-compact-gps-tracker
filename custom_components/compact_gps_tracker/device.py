@@ -22,6 +22,7 @@ from .const import (
     DEFAULT_MODEL,
     DOMAIN,
     EVENT_IMPACT,
+    EVENT_ROLLOVER,
     EVENT_TRIP_STARTED,
     EVENT_TRIP_STOPPED,
     HELD_FOR_LOG,
@@ -667,16 +668,22 @@ class CompactGpsDevice:
             if vehicle.take(record) and self.vehicle is None:
                 self.vehicle = vehicle
                 vehicle_found = True
-            if record.impact_g is not None:
-                events.append(
-                    DeviceEvent(
-                        EVENT_IMPACT,
-                        when,
-                        record.latitude,
-                        record.longitude,
-                        {"peak_g": record.impact_g},
+            # A crash (an older dongle's impact: its peak alone), and a rollover
+            crash = {"peak_g": record.impact_g, "delta_v_kmh": record.crash_kmh}
+            for event_type, happened in (
+                (EVENT_IMPACT, record.impact_g is not None),
+                (EVENT_ROLLOVER, record.rollover),
+            ):
+                if happened:
+                    events.append(
+                        DeviceEvent(
+                            event_type,
+                            when,
+                            record.latitude,
+                            record.longitude,
+                            crash if event_type == EVENT_IMPACT else {},
+                        )
                     )
-                )
         self.records += taken
         self.last_batch = BatchInfo(
             received=received,

@@ -1,4 +1,4 @@
-"""Trip starts and stops, and impacts, as events to automate on."""
+"""Trip starts and stops, and crashes and rollovers, as events to automate on."""
 
 from __future__ import annotations
 
@@ -9,7 +9,12 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import CompactGpsConfigEntry
-from .const import EVENT_IMPACT, EVENT_TRIP_STARTED, EVENT_TRIP_STOPPED
+from .const import (
+    EVENT_IMPACT,
+    EVENT_ROLLOVER,
+    EVENT_TRIP_STARTED,
+    EVENT_TRIP_STOPPED,
+)
 from .device import DeviceEvent
 from .entity import CompactGpsEntity
 
@@ -22,11 +27,11 @@ async def async_setup_entry(
     entry: CompactGpsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
-    """The trip and impact events."""
+    """The trip and impact (crash and rollover) events."""
     async_add_entities(
         [
             CompactGpsEvent(entry, "trip", [EVENT_TRIP_STARTED, EVENT_TRIP_STOPPED]),
-            CompactGpsEvent(entry, "impact", [EVENT_IMPACT]),
+            CompactGpsEvent(entry, "impact", [EVENT_IMPACT, EVENT_ROLLOVER]),
         ]
     )
 
@@ -36,7 +41,8 @@ class CompactGpsEvent(CompactGpsEntity, EventEntity):
 
     An event reported late (after a coverage gap) still fires, with the time the
     dongle recorded it in the event's attributes. A trip's stop carries what
-    the trip added up to; an impact, its peak in g beyond gravity.
+    the trip added up to; a crash (impact), its peak in g beyond gravity and,
+    from newer dongles, its change of speed in km/h; a rollover, its place.
     """
 
     def __init__(

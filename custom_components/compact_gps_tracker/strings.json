@@ -53,7 +53,8 @@
         "state_attributes": {
           "event_type": {
             "state": {
-              "impact": "Impact"
+              "impact": "Impact",
+              "rollover": "Rollover"
             }
           }
         }

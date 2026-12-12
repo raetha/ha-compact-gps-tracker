@@ -380,10 +380,46 @@ async def test_extras_and_an_impact(
     impact = hass.states.get("event.volvo_impact").attributes
     assert impact["event_type"] == "impact" and impact["peak_g"] == 6.4
     assert impact["latitude"] == 43.8001
+    # An older dongle sends the peak alone
+    assert impact["delta_v_kmh"] is None
     # The impact doesn't fire the trip event, nor the trip the impact event.
     assert hass.states.get("event.volvo_trip").attributes["event_type"] == (
         "trip_started"
     )
+
+
+async def test_a_crash_and_a_rollover(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    fired: list[str] = []
+    records = [
+        {"kind": "start", "time": T, "lat": 43.8, "lon": -72.3},
+        {
+            "kind": "fix",
+            "time": T + 4,
+            "lat": 43.8001,
+            "lon": -72.3,
+            "impact": 8.7,
+            "crash_kmh": 32,
+        },
+    ]
+    await post(hass_client_no_auth, batch(records))
+    await hass.async_block_till_done()
+    crash = hass.states.get("event.volvo_impact")
+    assert crash.attributes["event_type"] == "impact"
+    assert (crash.attributes["peak_g"], crash.attributes["delta_v_kmh"]) == (8.7, 32)
+    fired.append(crash.state)
+
+    rolled = [
+        {"kind": "fix", "time": T + 6, "lat": 43.8002, "lon": -72.3, "rollover": True}
+    ]
+    await post(hass_client_no_auth, batch(rolled, sequence=2))
+    await hass.async_block_till_done()
+    rollover = hass.states.get("event.volvo_impact")
+    assert rollover.attributes["event_type"] == "rollover"
+    assert rollover.attributes["latitude"] == 43.8002
+    assert "peak_g" not in rollover.attributes
+    assert rollover.state != fired[0]
 
 
 async def test_next_report_due_follows_what_the_dongle_said(

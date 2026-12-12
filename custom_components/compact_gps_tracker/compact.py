@@ -18,6 +18,7 @@ TEMPERATURE, SIGNAL, IMPACT, NEXT_REPORT, MODEL, FIRMWARE = 1, 2, 3, 4, 5, 6
 TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
 FUEL_LEVEL, EV_BATTERY, ODOMETER, CHECK_ENGINE, FAULT_COUNT = 10, 11, 12, 13, 14
 VIN, FAULT_CODES, PENDING_CODES = 15, 16, 17
+CRASH_SPEED, ROLLOVER = 19, 20
 
 
 LOG_CHUNK = 2  # a log chunk's first byte (a batch's is its version)
@@ -56,7 +57,9 @@ class Record:
     battery_v: float | None = None
     temperature: int | None = None  # deg C
     signal: int | None = None  # dBm
-    impact_g: float | None = None  # an impact's peak
+    impact_g: float | None = None  # a crash's peak acceleration beyond gravity
+    crash_kmh: int | None = None  # a crash's change of speed
+    rollover: bool = False  # the vehicle rolled over
     next_report_min: int | None = None  # going to sleep: the next report within
     model: str | None = None  # the device's, once per boot
     firmware: str | None = None  # its firmware version, once per boot
@@ -116,6 +119,10 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.signal = int.from_bytes(value, "little", signed=True)
             case 3 if size == 1:
                 rec.impact_g = value[0] / 10
+            case 19 if size == 1:
+                rec.crash_kmh = value[0]
+            case 20 if size == 1:
+                rec.rollover = value[0] != 0
             case 4 if size == 2:
                 rec.next_report_min = int.from_bytes(value, "little")
             case 5:
