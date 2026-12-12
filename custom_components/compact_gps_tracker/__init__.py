@@ -11,10 +11,11 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_entry_flow
+from homeassistant.helpers.network import NoURLAvailableError, get_url
 
 from . import firmware
 from .compact import CompactError, LogChunk, decode_body
-from .const import CONF_WEBHOOK_ID, DOMAIN, MAX_BODY, OFFER_REQUEST
+from .const import CONF_WEBHOOK_ID, DOMAIN, LOCAL_REQUEST, MAX_BODY, OFFER_REQUEST
 from .device import CompactGpsDevice
 from .firmware import FirmwareStore
 from .logs import LogStore, async_register_view
@@ -76,6 +77,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
             if offer := device.async_offer():
                 return web.Response(status=200, text=offer)
             return web.Response(status=404)
+        if body == LOCAL_REQUEST:
+            # Never logged: a direct way in that Home Assistant Cloud doesn't guard
+            if local := _local_webhook_url(hass, webhook_id):
+                return web.Response(status=200, text=local)
+            return web.Response(status=404)
         try:
             decoded = decode_body(body)
         except CompactError as err:
@@ -103,6 +109,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+def _local_webhook_url(hass: HomeAssistant, webhook_id: str) -> str | None:
+    """The webhook at Home Assistant's local address: its "Local network" URL
+    setting, or the address it works out for itself."""
+    try:
+        base = get_url(
+            hass, allow_external=False, allow_cloud=False, prefer_external=False
+        )
+    except NoURLAvailableError:
+        return None
+    return f"{base}{webhook.async_generate_path(webhook_id)}"
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -> bool:

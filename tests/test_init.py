@@ -7,12 +7,14 @@ import logging
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import Event, HomeAssistant
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.network import NoURLAvailableError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -166,6 +168,24 @@ async def test_rejects_what_isnt_a_batch(
     # Binary isn't accepted: Home Assistant Cloud would have mangled it.
     assert await post(hass_client_no_auth, batch(trip()), raw=True) == 400
     assert await post(hass_client_no_auth, bytes(66000), raw=True) == 413
+
+
+async def test_the_local_address_for_log_uploads(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """The dongle asks for the webhook at Home Assistant's local address (its
+    "Local network" URL, or the one it works out), never logged."""
+    client = await hass_client_no_auth()
+    hass.config.internal_url = "https://ha.home.example"
+    response = await client.post(URL, data=base64.b64encode(b"?H"))
+    assert response.status == 200
+    assert await response.text() == f"https://ha.home.example{URL}"
+    with patch(
+        "custom_components.compact_gps_tracker.get_url",
+        side_effect=NoURLAvailableError,
+    ):
+        response = await client.post(URL, data=base64.b64encode(b"?H"))
+    assert response.status == 404
 
 
 async def test_state_survives_a_restart(
