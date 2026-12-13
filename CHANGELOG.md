@@ -34,6 +34,7 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 
 ### Internal
 
+- A backlog of its own (`docs/backlog.md`) for ideas set aside, moved from ESPHome for Freematics' backlog.
 - A firmware update counts as installed when the dongle's running image matches the uploaded one on the 8 hex digits it reports (it compared all 16, so the first install over the integration stayed "Preparing" and its image was kept), checked again when the entry loads; an image's label falls back to ESPHome's build time, as ESPHome's images carry none of their own.
 - The README says why a stored fault code is often not pending too.
 - The README's setup points at the dongle's single example config (`examples/car.yaml`), which replaced the separate Traccar and Home Assistant examples.
