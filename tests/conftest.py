@@ -48,7 +48,7 @@ async def loaded(hass: HomeAssistant, entry: MockConfigEntry) -> MockConfigEntry
 
 @pytest.fixture
 def cloud() -> MagicMock:
-    """Home Assistant Cloud, faked: the real one pulls in half of Home Assistant."""
+    """Home Assistant Link, faked: the real one pulls in half of Home Assistant."""
     module = ModuleType("homeassistant.components.cloud")
     fake = MagicMock()
     fake.async_active_subscription.return_value = True

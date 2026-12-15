@@ -8,15 +8,15 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 
 ### Added
 
-- A dongle can ask for the webhook at Home Assistant's local address, to send log uploads there on Wi-Fi instead of through Home Assistant Cloud's relay (ESPHome for Freematics from this version); the address is never logged.
+- A dongle can ask for the webhook at Home Assistant's local address, to send log uploads there on Wi-Fi instead of through Home Assistant Link's relay (ESPHome for Freematics from this version); the address is never logged.
 - Request log clear and Request restart switches: the dongle clears its SD card log, or restarts, when its next batch gets the answer, wherever it is (ESPHome for Freematics' firmware from this version). Asked with a log upload, they wait until the log has arrived (README: the order of requests).
 - Firmware updates, for dongles with ESPHome for Freematics' firmware update package: upload an image (Device Builder's "OTA format" download) in the options and install it from the dongle's Firmware update entity, which appears once the dongle reports the image it runs. An older image rolls back. The dongle downloads it from Home Assistant's external HTTPS address once it's parked, over Wi-Fi only unless the options allow cellular; Home Assistant serves it deflated, about 0.8 MB of a 1.2 MB image each try (ESPHome for Freematics' firmware from this version); the link, with a random key, goes only to the dongle and only when it's ready to download.
 - The car's own values, for dongles with ESPHome for Freematics' OBD package: fuel level, high-voltage battery (a hybrid's or an EV's, when the car reports it), odometer, stored and pending fault codes (each a count, with the codes as an attribute), a check engine problem sensor and the VIN (diagnostic), each as of the newest trip's stop that read it. They appear with the first batch that carries one, so dongles without the package get none; diagnostics redact the VIN.
 - The device's serial number: the 8-character ID Freematics' own firmware shows and reports for the dongle, worked out from the MAC address the dongle already sends (the dongle has no serial number of its own).
-- Each dongle is added with a name and gets its own webhook: Home Assistant Cloud's address when you subscribe, otherwise Home Assistant's external HTTPS address; Reconfigure shows it again.
+- Each dongle is added with a name and gets its own webhook: Home Assistant Link's address when you subscribe, otherwise Home Assistant's external HTTPS address; Reconfigure shows it again.
 - Requests for a dongle that can't be reached: each waits for the dongle's next batch, even while it sleeps, and goes in the answer (a byte each). Request stay awake (timed) turns on the dongle's own timed Stay awake switch (30 minutes by default) once the dongle is on Wi-Fi, and turns itself off once sent. Request log upload has the dongle send its SD card log over Wi-Fi (asked on cellular, it waits for Wi-Fi; at most the last 2 MB of each file); Home Assistant keeps it for a day in its own folder per dongle, links it in a notification for download behind its login, then deletes it.
 - The log notification's links download the files, opening in a new tab; it says when the log arrived, and dismissing it deletes the files, so it never comes back after Home Assistant restarts (it's posted again after a restart only while the log is still kept).
-- The webhook takes bodies up to 64 KB (log chunks up to 48 KB, which the dongle streams from its card: few round trips through Home Assistant Cloud), whole whether they arrive in pieces or through Home Assistant Cloud.
+- The webhook takes bodies up to 64 KB (log chunks up to 48 KB, which the dongle streams from its card: few round trips through Home Assistant Link), whole whether they arrive in pieces or through Home Assistant Link.
 - A log upload goes on where it was after the dongle slept or lost Wi-Fi, or when a chunk arrived after the dongle had given up on it and sent it again smaller, rather than starting over (while Home Assistant hasn't restarted).
 - Diagnostics show the requests waiting and how log uploads went (chunks, bytes, sizes, refusals and why), and a refused chunk is logged as a warning.
 - A device tracker per dongle, with an accuracy estimated from the fix's HDOP, and speed, heading, altitude, battery voltage, satellites, HDOP and last report sensors.
@@ -28,17 +28,16 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 - A trip that ended while the dongle had no power (the car parked, then the dongle unplugged or the power cut) gets its real stop, which the dongle reports once powered again, dated at the trip's last fix at moving speed, even though that's older than the slow fixes it sent while parking.
 - The dongle's model (ONE+ Model B), firmware version and MAC address on its device, as it reports them once per boot; ONE+ until it does. The MAC address links the device with the dongle's ESPHome device, when that one is in Home Assistant too (linked devices, Home Assistant 2026.10 and later); diagnostics show it redacted.
 - A dongle's entities go unavailable a day past its next report due (unplugged, broken or out of coverage that long), apart from its location (where it last was stays on the map, however long ago) and Last report, Next report due and Live tracking, and come back with its next report; both are logged once.
-- Batches are compact (about 11 bytes a record, with extras in tagged fields that older versions skip, sent as base64 text so they pass through Home Assistant Cloud) and answered with an empty 200 unless a request waits (a letter each), keeping the dongle's cellular data low; a batch sent again because its answer was lost is taken once.
+- Batches are compact (about 11 bytes a record, with extras in tagged fields that older versions skip, sent as base64 text so they pass through Home Assistant Link) and answered with an empty 200 unless a request waits (a letter each), keeping the dongle's cellular data low; a batch sent again because its answer was lost is taken once.
 - The last state survives restarts. Diagnostics are safe to post (the webhook ID is redacted and no coordinates are included) and show the batches and records received, batches missed, repeats, and how late the newest batch arrived; debug logging logs every batch and record.
-- The stored fault codes stay with the fault count: a trip's start or a heartbeat, which carry the count but not the codes, no longer empties them (the count read 1 with no code shown); a count of 0 clears them.
-
+- The stored fault codes stay until a trip's stop brings new ones or the fault count drops to 0: a trip's start and a heartbeat carry the count without the codes.
 
 ### Internal
 
 - A backlog of its own (`docs/backlog.md`) for ideas set aside, moved from ESPHome for Freematics' backlog.
-- A firmware update counts as installed when the dongle's running image matches the uploaded one on the 8 hex digits it reports (it compared all 16, so the first install over the integration stayed "Preparing" and its image was kept), checked again when the entry loads; an image's label falls back to ESPHome's build time, as ESPHome's images carry none of their own.
+- A firmware update counts as installed when the dongle's running image matches the uploaded one on the 8 hex digits it reports, checked again when the entry loads; an image's label falls back to ESPHome's build time, as ESPHome's images carry none of their own.
 - The README says why a stored fault code is often not pending too.
-- The README's setup points at the dongle's single example config (`examples/car.yaml`), which replaced the separate Traccar and Home Assistant examples.
+- The README's setup points at the dongle's example config (`examples/car.yaml`).
 - The quality scale check reads Home Assistant's rule list through GitHub's API with the workflow's token in CI (the raw file is rate-limited on shared runners) and retries a rate limit or outage twice, as ha-dockhand's does.
 - The README suggests the places integration for street addresses.
 - The README covers installation (from the Marketplace or by hand), supported devices, how entities update, known limitations, removal, and how to leave test builds.
@@ -48,6 +47,8 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 - The integration declares its Home Assistant quality scale tier (Platinum) from an assessment of every rule (`quality_scale.yaml`, `docs/quality-scale.md`), shown by a README badge; CI checks the file against Home Assistant's current rule list and the declared tier against the rules.
 - The license names the copyright holder as Elias Hunt (raetha).
 - A review checklist and log (`docs/audits.md`).
+- The log upload notification's text goes through the integration's translations, like every other text it shows.
+- Home Assistant Cloud is called Home Assistant Link, its name from Home Assistant 2026.12, in the integration's texts and docs.
 - Lint settings trimmed to the rules the project uses (unused imports and import order are checked in the tests too); ruff 0.17.6.
 
 [Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev

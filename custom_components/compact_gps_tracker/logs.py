@@ -15,6 +15,7 @@ from aiohttp import hdrs, web
 from homeassistant.components import persistent_notification
 from homeassistant.components.http.auth import async_sign_path
 from homeassistant.core import CALLBACK_TYPE, HomeAssistant, callback
+from homeassistant.helpers import translation
 from homeassistant.helpers.event import async_track_point_in_utc_time
 from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.util import dt as dt_util
@@ -79,7 +80,7 @@ class LogStore:
         if dt_util.utcnow() >= arrived + KEPT_FOR:
             await self._async_delete()
         else:
-            self._announce(arrived)
+            await self._async_announce(arrived)
 
     @callback
     def async_stop(self) -> None:
@@ -213,7 +214,7 @@ class LogStore:
         await self._hass.async_add_executor_job(self._finish)
         self._device.async_set_request(REQUEST_UPLOAD_LOG, False)
         _LOGGER.info("%s uploaded its log", self._name)
-        self._announce(dt_util.utcnow())
+        await self._async_announce(dt_util.utcnow())
         return 200, ""
 
     def _refuse(self, status: int, why: str) -> int:
@@ -240,17 +241,27 @@ class LogStore:
                 part.unlink(missing_ok=True)
                 path.unlink(missing_ok=True)
 
-    @callback
-    def _announce(self, arrived: datetime) -> None:
-        """A notification linking the files, until they're deleted."""
+    async def _async_announce(self, arrived: datetime) -> None:
+        """A notification linking the files, until they're deleted, in Home
+        Assistant's language (its text is kept with the exceptions': the one
+        section of an integration's translations free text may go in)."""
+        texts = await translation.async_get_translations(
+            self._hass, self._hass.config.language, "exceptions", {DOMAIN}
+        )
+
+        def text(key: str, **values: str) -> str:
+            return texts[f"component.{DOMAIN}.exceptions.{key}.message"].format(
+                **values
+            )
+
+        title = text("log_uploaded_title", name=self._name)
         expires = arrived + KEPT_FOR
         names = [n for n in LOG_FILES if (self.folder / n).is_file()]
         if not names:
             persistent_notification.async_create(
                 self._hass,
-                "The dongle's log files were empty (or it couldn't read their "
-                "size): nothing was kept.",
-                title=f"{self._name}: log uploaded",
+                text("log_empty"),
+                title=title,
                 notification_id=self._notification_id,
             )
             return
@@ -265,13 +276,15 @@ class LogStore:
         )
         # Posted again after a restart (notifications don't survive one): the
         # time it arrived says it's the same log, not a new upload.
-        uploaded = dt_util.as_local(arrived).strftime("%Y-%m-%d %H:%M")
-        local = dt_util.as_local(expires).strftime("%Y-%m-%d %H:%M")
         persistent_notification.async_create(
             self._hass,
-            f"{links}\n\nUploaded {uploaded}; the files are deleted on {local}, "
-            "or when you dismiss this.",
-            title=f"{self._name}: log uploaded",
+            text(
+                "log_uploaded",
+                links=links,
+                uploaded=dt_util.as_local(arrived).strftime("%Y-%m-%d %H:%M"),
+                deleted=dt_util.as_local(expires).strftime("%Y-%m-%d %H:%M"),
+            ),
+            title=title,
             notification_id=self._notification_id,
         )
         self._stop_expiry()

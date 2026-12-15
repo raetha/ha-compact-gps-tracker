@@ -4,7 +4,7 @@ options; it's kept deflated in the dongle's folder (about two thirds of its
 size, so less cellular data) and served at a link with a random key. While an
 install waits, each answer to the dongle carries a letter; once it can
 download, the dongle asks for the link, which goes only to it. The link
-isn't Home Assistant Cloud's webhook relay, which can't carry a binary
+isn't Home Assistant Link's webhook relay, which can't carry a binary
 download, but Home Assistant's own external address."""
 
 from __future__ import annotations

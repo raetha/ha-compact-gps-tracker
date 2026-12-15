@@ -64,7 +64,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
         hass: HomeAssistant, webhook_id: str, request: web.Request
     ) -> web.Response:
         # read(n) returns what has arrived so far: a log chunk (11 KB) can
-        # take more than one. One reader: Home Assistant Cloud's request
+        # take more than one. One reader: Home Assistant Link's request
         # makes a new one, from the start, each time `content` is read.
         reader = request.content
         body = b""
@@ -78,7 +78,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
                 return web.Response(status=200, text=offer)
             return web.Response(status=404)
         if body == LOCAL_REQUEST:
-            # Never logged: a direct way in that Home Assistant Cloud doesn't guard
+            # Never logged: a direct way in that Home Assistant Link doesn't guard
             if local := _local_webhook_url(hass, webhook_id):
                 return web.Response(status=200, text=local)
             return web.Response(status=404)

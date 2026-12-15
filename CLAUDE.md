@@ -19,8 +19,8 @@ Compact GPS Tracker (domain `compact_gps_tracker`; was Freematics, renamed 2026-
 ## Hard-won facts
 
 - Home Assistant keeps no states with past timestamps: each batch moves the device to its newest record; trip starts and stops become events carrying their recorded time. Records no newer than the last one taken are repeats (the dongle missed an answer) and are dropped.
-- Home Assistant Cloud relays a cloudhook's body as a UTF-8 string (`body.encode("utf-8")` in the cloud client), so binary arrives mangled: batches travel as base64 text.
-- Home Assistant Cloud hands a cloudhook to the webhook as a `MockRequest` whose `content` property makes a new reader, from the body's start, each time it's read: take `request.content` once (a loop that read it each pass grew every body past `MAX_BODY`, and every batch through the cloud got 413; `test_through_home_assistant_cloud`).
+- Home Assistant Link relays a cloudhook's body as a UTF-8 string (`body.encode("utf-8")` in the cloud client), so binary arrives mangled: batches travel as base64 text.
+- Home Assistant Link hands a cloudhook to the webhook as a `MockRequest` whose `content` property makes a new reader, from the body's start, each time it's read: take `request.content` once (a loop that read it each pass grew every body past `MAX_BODY`, and every batch through the cloud got 413; `test_through_home_assistant_cloud`).
 - Home Assistant's frontend takes a click on a link to its own origin as in-app navigation, whatever the path (`is-navigation-click.ts`): a link to a view (a download) in a notification needs a target (HTML `<a ... target="_blank">`, which its markdown keeps) or it lands on the dashboard.
 - The webhook ID is the dongle's only key: never log it, and diagnostics redact it and carry no coordinates.
 - Importing `homeassistant.components.cloud` pulls in much of Home Assistant (and fails in the test environment): `config_flow.py` imports it only when it's loaded, and the tests fake it (`cloud` fixture).

@@ -34,7 +34,7 @@ rules:
   config-flow-test-coverage:
     status: done
     comment: >
-      tests/test_config_flow.py covers every path: Home Assistant Cloud's
+      tests/test_config_flow.py covers every path: Home Assistant Link's
       address, the external address, cloud not connected, no HTTPS address,
       and reconfigure with and without an address (100% coverage).
 
@@ -309,7 +309,7 @@ rules:
     status: done
     comment: >
       Reconfigure shows the webhook address again and switches the entry to
-      Home Assistant Cloud's address when a subscription started since.
+      Home Assistant Link's address when a subscription started since.
 
   repair-issues:
     status: exempt
