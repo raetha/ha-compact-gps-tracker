@@ -738,6 +738,28 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert hass.states.get("sensor.volvo_pending_fault_codes").state == "0"
     assert hass.states.get("sensor.volvo_fault_codes").state == "1"
 
+    # A trip's start carries the count, not the codes: the codes are kept...
+    start = {"kind": "start", "time": T + 3500, "fault_count": 1}
+    await post(hass_client_no_auth, batch([start], sequence=5))
+    await hass.async_block_till_done()
+    faults = hass.states.get("sensor.volvo_fault_codes")
+    assert faults.state == "1" and faults.attributes["codes"] == ["P0420"]
+
+    # ...until a count of none clears them.
+    fixed = {"kind": "start", "time": T + 3600, "fault_count": 0}
+    await post(hass_client_no_auth, batch([fixed], sequence=6))
+    await hass.async_block_till_done()
+    faults = hass.states.get("sensor.volvo_fault_codes")
+    assert faults.state == "0" and faults.attributes["codes"] == []
+    restore = {
+        "kind": "stop",
+        "time": T + 3700,
+        "fault_count": 1,
+        "fault_codes": "P0420",
+    }
+    await post(hass_client_no_auth, batch([restore], sequence=7))
+    await hass.async_block_till_done()
+
     # Kept across restarts: the entities come back at setup.
     await hass.config_entries.async_reload(loaded.entry_id)
     await hass.async_block_till_done()

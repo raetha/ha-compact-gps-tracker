@@ -208,7 +208,12 @@ class Vehicle:
             taken = True
         if record.fault_count is not None:
             self.fault_count = record.fault_count
-            self.fault_codes = (record.fault_codes or "").split()
+            # The codes ride only on a trip's stop record: a count without them
+            # (a start, a heartbeat) keeps the last ones, unless it's none
+            if record.fault_codes is not None:
+                self.fault_codes = record.fault_codes.split()
+            elif record.fault_count == 0:
+                self.fault_codes = []
             taken = True
         if record.pending_codes is not None:
             self.pending_codes = record.pending_codes.split()

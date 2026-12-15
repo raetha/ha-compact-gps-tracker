@@ -30,6 +30,7 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 - A dongle's entities go unavailable a day past its next report due (unplugged, broken or out of coverage that long), apart from its location (where it last was stays on the map, however long ago) and Last report, Next report due and Live tracking, and come back with its next report; both are logged once.
 - Batches are compact (about 11 bytes a record, with extras in tagged fields that older versions skip, sent as base64 text so they pass through Home Assistant Cloud) and answered with an empty 200 unless a request waits (a letter each), keeping the dongle's cellular data low; a batch sent again because its answer was lost is taken once.
 - The last state survives restarts. Diagnostics are safe to post (the webhook ID is redacted and no coordinates are included) and show the batches and records received, batches missed, repeats, and how late the newest batch arrived; debug logging logs every batch and record.
+- The stored fault codes stay with the fault count: a trip's start or a heartbeat, which carry the count but not the codes, no longer empties them (the count read 1 with no code shown); a count of 0 clears them.
 
 
 ### Internal
