@@ -46,7 +46,7 @@ By hand: download `compact_gps_tracker.zip` from the newest [release](https://gi
 
 1. Install the integration (above) and restart Home Assistant.
 2. Settings → Devices & services → Add integration → Compact GPS Tracker, and name the dongle after its car. Home Assistant makes a webhook for it and shows its address: Home Assistant Link's when you subscribe, otherwise your Home Assistant's external HTTPS address (Settings → System → Network). The dongle reaches it from the internet, so nothing else at home needs opening. Reconfigure shows the address again.
-3. In ESPHome Device Builder, add the address to Secrets under a name of its own for each dongle (such as `volvo_webhook_url`), set the device config's `ha_webhook_url: !secret volvo_webhook_url`, and install the dongle with [`examples/car.yaml`](https://github.com/raetha/esphome-freematics/blob/main/examples/car.yaml), with `packages/uplink-ha-webhook.yaml` uncommented (and `uplink-tracking-server.yaml` commented out, unless it also reports to a tracking server such as Traccar).
+3. In ESPHome Device Builder, add the address to Secrets under a name of its own for each dongle (such as `volvo_webhook_url`), set the device config's `ha_webhook_url: !secret volvo_webhook_url`, and install the dongle with [`examples/ha-integration.yaml`](https://github.com/raetha/esphome-freematics/blob/main/examples/ha-integration.yaml), or [`examples/tracking-server-and-ha.yaml`](https://github.com/raetha/esphome-freematics/blob/main/examples/tracking-server-and-ha.yaml) if it also reports to a tracking server such as Traccar.
 
 The address is the dongle's only key: keep it private.
 

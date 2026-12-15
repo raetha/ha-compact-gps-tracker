@@ -37,7 +37,7 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 - A backlog of its own (`docs/backlog.md`) for ideas set aside, moved from ESPHome for Freematics' backlog.
 - A firmware update counts as installed when the dongle's running image matches the uploaded one on the 8 hex digits it reports, checked again when the entry loads; an image's label falls back to ESPHome's build time, as ESPHome's images carry none of their own.
 - The README says why a stored fault code is often not pending too.
-- The README's setup points at the dongle's example config (`examples/car.yaml`).
+- The README's setup points at the dongle's example configs for Home Assistant's integration alone (`examples/ha-integration.yaml`) or beside a tracking server (`examples/tracking-server-and-ha.yaml`).
 - The quality scale check reads Home Assistant's rule list through GitHub's API with the workflow's token in CI (the raw file is rate-limited on shared runners) and retries a rate limit or outage twice, as ha-dockhand's does.
 - The README suggests the places integration for street addresses.
 - The README covers installation (from the Marketplace or by hand), supported devices, how entities update, known limitations, removal, and how to leave test builds.
