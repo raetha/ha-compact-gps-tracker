@@ -16,6 +16,25 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 10. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
 11. **Record it:** a dated section below, and changelog lines for anything users notice.
 
+## 2026-12-14: final review before 0.1.0
+
+The whole integration on `dev`, alongside the dongle repository's final review, before the first release. Every step of the `repo-review` checklist, in order:
+
+1. **Pull requests and pins:** none open; only `dev` and `main` on the remote. Taken: ruff 0.17.7. pytest-homeassistant-custom-component 0.13.375 is still its newest (Home Assistant 2026.10.4, while 2026.12.2 is out); mypy 2.4.1 current; the actions at their latest tags (checkout 7.0.1, setup-python 7.1.0, hacs/action 22.5.0); hassfest's `master` has moved, but not in its `hassfest/` folder, so its pin stays. The test requirements' header still said "the Freematics integration": fixed.
+2. **Security:** CodeQL 2.27.7 (Python and Actions security-and-quality suites): nothing. The owner's latest diagnostics redact the webhook ID and carry no coordinates; the webhook ID is never logged. Alerts: for the owner to look at.
+3. **Correctness:** ruff, mypy, the tests at 100% coverage, the markdown, release and quality scale checks pass.
+4. **Tests and tooling:** the decoder is the same as `tests/compact.py` in raetha/esphome-freematics but for the docstring; today's fault code tests use the Subaru's real code (P2404).
+5. **Performance:** nothing changed in how a batch is handled since the 12-07 review; a batch is decoded once and handled without blocking.
+6. **Quality scale:** all 54 rules covered, tier Platinum; `docs/quality-scale.md` still true of the code.
+7. **Entity model and translations:** unchanged since 12-07 but for the fault codes, which now stay until a stop brings new ones or the count is 0 (`f3712c0`, the owner's Subaru showed a count of 1 with no code). **Fixed:** the log upload notification's title and text were English strings in the code: they come from the translations now (the `exceptions` section, the one free text may go in, read in Home Assistant's language). `strings.json` and `translations/en.json` are identical.
+8. **Upstream:** Home Assistant 2026.11 and 2026.12: the cloud component is now named Home Assistant Link in its UI, with the same `cloud` domain and the same cloudhook calls (checked in 2026.12.2's source). **Fixed:** the texts, README and docs say Home Assistant Link, with its old name once in the README and in the two texts that ask users to subscribe. Dict-style `DeviceInfo` access is deprecated: not used here. New for the Marketplace: a `connectivity` key in the manifest, categories, and README sections it leaves out. Proposed for after the release (they need a hassfest that knows them).
+9. **Docs:** the changelog read as release notes: history phrasing in the fault codes and firmware update lines rewritten, a double blank line removed.
+10. **Leftovers:** none found.
+11. **Refactoring:** nothing worth doing before the release.
+12. **The product as users run it:** the owner's logs and diagnostics of 12-14 showed the fault code gap (fixed) and the local log upload stall (fixed on the dongle).
+13. **repo-workflow:** checked against the skill as it is today: default branch `main`, squash only, head branches deleted, `dev` protected (force pushes allowed, deletion not), the `main` ruleset active with `CI passed` and code scanning required, the README's badge row as the skill lists it, FUNDING, CONTRIBUTING, DRAFT and the licence's copyright line present. No differences; no recorded deviations. The session's remote still used the repository's old name: corrected.
+14. **Before the release:** `manifest.json` holds 0.1.0; the release branch dates the changelog and deletes `DRAFT`.
+
 ## 2026-12-07: full review
 
 The whole integration on `dev`, alongside the dongle repository's review, after the log uploads, the requests from Home Assistant and the vehicle sensors.
