@@ -22,7 +22,7 @@ A Home Assistant integration for GPS trackers that report in a compact, low-data
 - firmware updates, for a dongle with ESPHome for Freematics' optional `uplink-ha-firmware.yaml` (see [Firmware updates](#firmware-updates));
 - an impact event entity, for dongles with ESPHome for Freematics' optional crash detection: an `impact` event when the dongle detects a crash during a trip (a change of speed of 8 km/h or more within 150 ms, the trigger of cars' own crash recorders), with its change of speed (`delta_v_kmh`), peak acceleration (`peak_g`) and where it happened, and a `rollover` event when it tilts past 60 degrees. An automation can tell the family. It is not an emergency call system: it calls no one and can miss a crash or report one that wasn't (see [the dongle's crash detection page](https://github.com/raetha/esphome-freematics/blob/dev/docs/crash-detection.md)). Older firmware sends `peak_g` alone, for any jolt beyond 4 g.
 
-No Traccar server is needed, and it uses little cellular data: a record is about 11 bytes (15 as the base64 text that goes over the air), sent in batches every 5 minutes (the dongle's `ha_send_interval`) and at once when a trip starts or stops. Home Assistant can't store back-dated positions, so records sent late (after a coverage gap) update the device to the newest one without a track history; for drive history and replay, run Traccar as well (the dongle can report to both).
+No Traccar server is needed, and it uses little cellular data: a record is about 11 bytes (15 as the base64 text that goes over the air), sent in batches every 4½ minutes (the dongle's `ha_send_interval`) and at once when a trip starts or stops. Home Assistant can't store back-dated positions, so records sent late (after a coverage gap) update the device to the newest one without a track history; for drive history and replay, run Traccar as well (the dongle can report to both).
 
 Not released yet: it's being built and tested.
 
@@ -79,7 +79,7 @@ A car out of coverage for a long drive fires it too; the dongle keeps what it re
 
 ## How it updates
 
-Nothing is polled: the dongle sends a batch every 5 minutes on a trip (its `ha_send_interval`), at once when a trip starts or stops, one record every 15 minutes while parked and awake (`ha_heartbeat_interval`), and one before it sleeps saying when it will report next. Each batch moves every entity to the newest record in it. The answer to a batch is empty unless a request waits: a letter each.
+Nothing is polled: the dongle sends a batch every 4½ minutes on a trip (its `ha_send_interval`), at once when a trip starts or stops, one record every 15 minutes while parked and awake (`ha_heartbeat_interval`), and one before it sleeps saying when it will report next. Each batch moves every entity to the newest record in it. The answer to a batch is empty unless a request waits: a letter each.
 
 ## Firmware updates
 
@@ -96,7 +96,7 @@ The dongle downloads from Home Assistant's external HTTPS address (Settings → 
 ## Known limitations
 
 - Home Assistant can't store back-dated states: records that arrive late (after a coverage gap) move the device to the newest one, without the track in between in the history. Trip starts and stops still fire, carrying the time they were recorded. For drive history and replay, run Traccar as well.
-- Between batches the position is up to 5 minutes old on a trip; a shorter `ha_send_interval` costs cellular data.
+- Between batches the position is up to 4½ minutes old on a trip; a shorter `ha_send_interval` costs cellular data.
 - The dongle needs an HTTPS address it can reach from the internet: Home Assistant Link's, or Home Assistant's own external HTTPS URL.
 - Entities keep their last values while a dongle is quiet (a parked car is where it was): Live tracking and Next report due say whether it's still reporting. Asleep, a dongle still reports with each standby heartbeat (every 6 hours by default), so a day past its Next report due its values go unavailable until it reports again, all but the location (where it last was stays on the map, however long ago) and Last report, Next report due and Live tracking.
 

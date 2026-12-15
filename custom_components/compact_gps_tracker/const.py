@@ -30,7 +30,7 @@ EVENT_ROLLOVER: Final = "rollover"
 # sleeps it says when it reports next; it gets this much longer than that.
 AWAKE_SILENCE: Final = 45 * 60  # seconds
 SLEEP_GRACE: Final = 15 * 60  # seconds
-# On a trip the dongle posts a batch every 5 minutes (ha_send_interval); while
+# On a trip the dongle posts a batch every 4.5 minutes (ha_send_interval); while
 # batches keep coming within this, it's reporting live.
 LIVE_WINDOW: Final = 10 * 60  # seconds
 # Even asleep a dongle reports with each standby heartbeat (every 6 hours by
