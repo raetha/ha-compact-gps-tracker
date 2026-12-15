@@ -1,4 +1,8 @@
+<!-- ha-marketplace:exclude-start -->
+
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-orange.svg?style=for-the-badge)](https://hacs.xyz/docs/faq/custom_repositories/) [![Release](https://img.shields.io/github/v/release/raetha/ha-compact-gps-tracker?style=for-the-badge)](https://github.com/raetha/ha-compact-gps-tracker/releases) [![Build](https://img.shields.io/github/actions/workflow/status/raetha/ha-compact-gps-tracker/build.yml?branch=main&label=build&style=for-the-badge)](https://github.com/raetha/ha-compact-gps-tracker/actions/workflows/build.yml) [![Quality Scale](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=quality%20scale&url=https://raw.githubusercontent.com/raetha/ha-compact-gps-tracker/main/custom_components/compact_gps_tracker/manifest.json&query=$.quality_scale)](https://github.com/raetha/ha-compact-gps-tracker/blob/main/custom_components/compact_gps_tracker/quality_scale.yaml) [![Installs](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=blue&label=installs&cacheSeconds=3600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.compact_gps_tracker.total)](https://analytics.home-assistant.io/custom_integrations.json)
+
+<!-- ha-marketplace:exclude-end -->
 
 # Compact GPS Tracker for Home Assistant
 
@@ -28,11 +32,15 @@ What it's for: seeing where each car is and whether it's on the road, being told
 
 Freematics ONE+ dongles (tested on the Model B) running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) with its Home Assistant webhook uplink (`packages/uplink-ha-webhook.yaml`, the `compact_gps_uplink` component). Other hardware can use that component, or send the compact batches itself. The stock Freematics firmware and other trackers aren't supported: they don't send this integration's batches.
 
+<!-- ha-marketplace:exclude-start -->
+
 ## Installation
 
 Through Home Assistant's Marketplace (HACS on Home Assistant 2026.10 and older): add this repository as a custom repository of type Integration, install Compact GPS Tracker, and restart Home Assistant.
 
 By hand: download `compact_gps_tracker.zip` from the newest [release](https://github.com/raetha/ha-compact-gps-tracker/releases), unpack it into `config/custom_components/compact_gps_tracker/` (the files sit at the zip's top level), and restart Home Assistant.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Setup
 

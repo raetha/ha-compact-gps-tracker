@@ -4,10 +4,17 @@
   "after_dependencies": [
     "cloud"
   ],
+  "categories": [
+    "presence_location.trackers",
+    "vehicles_transport.cars_evs"
+  ],
   "codeowners": [
     "@raetha"
   ],
   "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
   "dependencies": [
     "file_upload",
     "http",

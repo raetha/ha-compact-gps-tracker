@@ -47,6 +47,7 @@ First release: Compact GPS Tracker, for GPS trackers reporting in a compact form
 - The integration declares its Home Assistant quality scale tier (Platinum) from an assessment of every rule (`quality_scale.yaml`, `docs/quality-scale.md`), shown by a README badge; CI checks the file against Home Assistant's current rule list and the declared tier against the rules.
 - The license names the copyright holder as Elias Hunt (raetha).
 - A review checklist and log (`docs/audits.md`).
+- The Marketplace (Home Assistant 2026.12 and later) files the integration under Presence & location → Trackers and Vehicles & transport → Cars & EVs, with Cloud as how it connects, and leaves the README's badges and manual installation out of its page.
 - The log upload notification's text goes through the integration's translations, like every other text it shows.
 - Home Assistant Cloud is called Home Assistant Link, its name from Home Assistant 2026.12, in the integration's texts and docs.
 - Lint settings trimmed to the rules the project uses (unused imports and import order are checked in the tests too); ruff 0.17.6.
