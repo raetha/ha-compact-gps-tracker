@@ -253,6 +253,7 @@ async def test_entities_have_stable_ids(
             "impact",
             "temperature",
             "signal",
+            "cellular_data",
             "last_trip_distance",
             "last_trip_duration",
             "last_trip_max_speed",
@@ -370,6 +371,7 @@ async def test_extras_and_an_impact(
             "lon": -72.3,
             "temperature": -7,
             "signal": -85,
+            "cellular_bytes": 123_456,
         },
         {"kind": "fix", "time": T + 4, "lat": 43.8001, "lon": -72.3, "impact": 6.4},
     ]
@@ -377,6 +379,10 @@ async def test_extras_and_an_impact(
     await hass.async_block_till_done()
     assert hass.states.get("sensor.volvo_temperature").state == "-7"
     assert hass.states.get("sensor.volvo_cellular_signal").state == "-85"
+    data = hass.states.get("sensor.volvo_cellular_data")
+    assert data.state == "0.123456"
+    assert data.attributes["unit_of_measurement"] == "MB"
+    assert data.attributes["state_class"] == "total_increasing"
     impact = hass.states.get("event.volvo_impact").attributes
     assert impact["event_type"] == "impact" and impact["peak_g"] == 6.4
     assert impact["latitude"] == 43.8001

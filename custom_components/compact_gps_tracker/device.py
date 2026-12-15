@@ -255,6 +255,7 @@ class CompactGpsDevice:
         self.battery_v: float | None = None
         self.temperature: int | None = None
         self.signal: int | None = None
+        self.cellular_bytes: int | None = None
         # The dongle said, before sleeping, it reports again by then (Unix time)
         self.sleeping_until: int | None = None
         # What the dongle says it is, once per boot
@@ -384,6 +385,7 @@ class CompactGpsDevice:
         self.battery_v = data.get("battery_v")
         self.temperature = data.get("temperature")
         self.signal = data.get("signal")
+        self.cellular_bytes = data.get("cellular_bytes")
         self.sleeping_until = data.get("sleeping_until")
         self.model = data.get("model")
         self.firmware = data.get("firmware")
@@ -410,6 +412,7 @@ class CompactGpsDevice:
             "battery_v": self.battery_v,
             "temperature": self.temperature,
             "signal": self.signal,
+            "cellular_bytes": self.cellular_bytes,
             "sleeping_until": self.sleeping_until,
             "model": self.model,
             "firmware": self.firmware,
@@ -649,6 +652,8 @@ class CompactGpsDevice:
                 self.temperature = record.temperature
             if record.signal is not None:
                 self.signal = record.signal
+            if record.cellular_bytes is not None:
+                self.cellular_bytes = record.cellular_bytes
             if record.model is not None and record.model != self.model:
                 self.model = record.model
                 identity_changed = True

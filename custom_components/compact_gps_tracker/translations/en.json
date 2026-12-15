@@ -91,6 +91,9 @@
       "signal": {
         "name": "Cellular signal"
       },
+      "cellular_data": {
+        "name": "Cellular data"
+      },
       "satellites": {
         "name": "Satellites"
       },

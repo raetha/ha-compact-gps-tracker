@@ -23,7 +23,7 @@ def _zigzag(value: int) -> int:
 def batch(records: list[dict], sequence: int = 1) -> bytes:
     """Encode records: dicts with kind, time and optionally lat, lon, speed,
     course, sats, hdop (x10), alt, battery (volts), and the extras temperature
-    (deg C), signal (dBm), impact (g), crash_kmh, rollover, next_report (minutes), model and
+    (deg C), signal (dBm), cellular_bytes, impact (g), crash_kmh, rollover, next_report (minutes), model and
     firmware (text), trip_distance (m) and trip_max_speed (km/h), mac
     (aa:bb:cc:dd:ee:ff), and the vehicle's fuel, ev_battery (%), odometer (m),
     check_engine (bool), fault_count, fault_codes, pending_codes and vin (text),
@@ -64,6 +64,9 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
             count += 1
         if "signal" in r:
             extras += bytes([0x02]) + r["signal"].to_bytes(1, "little", signed=True)
+            count += 1
+        if "cellular_bytes" in r:
+            extras += bytes([0x95]) + r["cellular_bytes"].to_bytes(4, "little")
             count += 1
         if "impact" in r:
             extras += bytes([0x03, round(r["impact"] * 10)])

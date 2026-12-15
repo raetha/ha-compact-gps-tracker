@@ -1,5 +1,6 @@
 """Speed, heading, altitude, battery voltage, temperature, the last trip, the
-fix's and the cellular signal's quality, and the car's own values (OBD)."""
+fix's and the cellular signal's quality, the cellular data used, and the car's
+own values (OBD)."""
 
 from __future__ import annotations
 
@@ -20,6 +21,7 @@ from homeassistant.const import (
     SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
     EntityCategory,
     UnitOfElectricPotential,
+    UnitOfInformation,
     UnitOfLength,
     UnitOfSpeed,
     UnitOfTemperature,
@@ -123,6 +125,21 @@ SENSORS: tuple[CompactGpsSensorDescription, ...] = (
         native_unit_of_measurement=SIGNAL_STRENGTH_DECIBELS_MILLIWATT,
         entity_category=EntityCategory.DIAGNOSTIC,
         value=lambda d: d.signal,
+    ),
+    # A running total from the dongle (since its power-on): Home Assistant's
+    # statistics, or a Utility Meter helper, make it a total per day or month.
+    CompactGpsSensorDescription(
+        key="cellular_data",
+        translation_key="cellular_data",
+        device_class=SensorDeviceClass.DATA_SIZE,
+        state_class=SensorStateClass.TOTAL_INCREASING,
+        native_unit_of_measurement=UnitOfInformation.KILOBYTES,
+        suggested_unit_of_measurement=UnitOfInformation.MEGABYTES,
+        suggested_display_precision=2,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        value=lambda d: (
+            d.cellular_bytes / 1000 if d.cellular_bytes is not None else None
+        ),
     ),
     CompactGpsSensorDescription(
         key="satellites",

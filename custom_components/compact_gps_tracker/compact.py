@@ -60,6 +60,7 @@ class Record:
     impact_g: float | None = None  # a crash's peak acceleration beyond gravity
     crash_kmh: int | None = None  # a crash's change of speed
     rollover: bool = False  # the vehicle rolled over
+    cellular_bytes: int | None = None  # cellular data since power-on, once a batch
     next_report_min: int | None = None  # going to sleep: the next report within
     model: str | None = None  # the device's, once per boot
     firmware: str | None = None  # its firmware version, once per boot
@@ -123,6 +124,8 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.crash_kmh = value[0]
             case 20 if size == 1:
                 rec.rollover = value[0] != 0
+            case 21 if size == 4:
+                rec.cellular_bytes = int.from_bytes(value, "little")
             case 4 if size == 2:
                 rec.next_report_min = int.from_bytes(value, "little")
             case 5:
