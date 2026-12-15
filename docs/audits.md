@@ -9,12 +9,17 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 3. **Security:** sessions can't read code scanning, Dependabot or secret scanning alerts: ask the owner. Run CodeQL locally (the `python-security-and-quality` and `actions-security-and-quality` suites) over a copy of the tracked files. The webhook ID never reaches a log, diagnostics redact it and carry no coordinates, and the webhook answers with an empty 200.
 4. **Checks:** everything in `CLAUDE.md` → "Validate", with 100% coverage.
 5. **The contract with the dongle:** `compact.py` here and `tests/compact.py` in raetha/esphome-freematics differ only in their docstrings.
-6. **Quality scale:** `python3 scripts/check_quality_scale.py`, then the review in `docs/quality-scale.md`.
-7. **Entity model:** against Home Assistant's current developer guidance (state and attributes, naming, categories); every name through `strings.json`, identical to `translations/en.json`.
-8. **Upstream:** Home Assistant releases since the last review (webhook, cloud, device_tracker, event platform changes), and the tests against the newest beta where the test harness allows it.
-9. **Docs:** README and `docs/development.md` match the code (intervals, entity names, the automation example); the `[Unreleased]` section reads as release notes.
-10. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
-11. **Record it:** a dated section below, and changelog lines for anything users notice.
+6. **Data and load, measured:** the webhook still answers with an empty 200 or a letter per waiting request, nothing added makes the dongle send more or more often, and a batch is handled once without blocking (time it with a large batch). Any protocol idea is weighed with the dongle's measured costs per batch (esphome-freematics' configurations.md and audits): on LTE the request costs dwarf the records, so the body format pays only where it saves real bytes.
+7. **Quality scale:** `python3 scripts/check_quality_scale.py`, then the review in `docs/quality-scale.md`.
+8. **Entity model:** against Home Assistant's current developer guidance (state and attributes, naming, categories); every name through `strings.json`, identical to `translations/en.json`.
+9. **Upstream:** Home Assistant releases since the last review (webhook, cloud, device_tracker, event platform changes), and the tests against the newest beta where the test harness allows it.
+10. **Docs:** README and `docs/development.md` match the code (intervals, entity names, the automation example); the `[Unreleased]` section reads as release notes.
+11. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
+12. **Record it:** a dated section below, and changelog lines for anything users notice.
+
+## 2026-12-15: resource budget review
+
+Alongside the dongle's (its `docs/audits.md`), at the owner's question whether the final review covered data and size: the integration's part is what it answers and what it asks of the dongle. The webhook answers with an empty 200, or one letter for each request waiting; nothing it does makes the dongle send more. The dongle's request costs, measured against Home Assistant Link (a resumed TLS handshake 0.7 KB, a new one 4.8 KB, about 1.2 KB of TCP, IP and HTTP headers per batch), are many times a batch's records, so a leaner body format (base85, about 0.35 KB an hour) isn't worth a contract change; what saved bytes was batching under Home Assistant Link's 5-minute idle timeout (the dongle's `ha_send_interval` now 270 s), which the docs here now say. The checklist above has a step for this.
 
 ## 2026-12-14: final review before 0.1.0
 
