@@ -222,6 +222,21 @@ VEHICLE_SENSORS: tuple[CompactGpsSensorDescription, ...] = (
             "codes": (d.vehicle.pending_codes or []) if d.vehicle else []
         },
     ),
+    # Codes only the car clears, once it has seen the fault gone: what clearing
+    # with a scan tool leaves, and what an emissions inspection looks at
+    CompactGpsSensorDescription(
+        key="permanent_fault_count",
+        translation_key="permanent_fault_count",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: (
+            len(d.vehicle.permanent_codes)
+            if d.vehicle and d.vehicle.permanent_codes is not None
+            else None
+        ),
+        attributes=lambda d: {
+            "codes": (d.vehicle.permanent_codes or []) if d.vehicle else []
+        },
+    ),
     CompactGpsSensorDescription(
         key="vin",
         translation_key="vin",

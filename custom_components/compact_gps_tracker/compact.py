@@ -76,6 +76,7 @@ class Record:
     fault_codes: str | None = None  # space-separated, with a count above 0
     vin: str | None = None  # with the identity, again when it changes
     pending_codes: str | None = None  # space-separated, "" for none; None: not read
+    permanent_codes: str | None = None  # the same, for permanent codes (service 0A)
     image: str | None = None  # the running firmware image's ID, with the identity
 
 
@@ -154,6 +155,8 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.fault_codes = value.decode("ascii", "replace")
             case 17:
                 rec.pending_codes = value.decode("ascii", "replace")
+            case 22:
+                rec.permanent_codes = value.decode("ascii", "replace")
             case 18:
                 rec.image = value.decode("ascii", "replace")
             # Others are newer than this reader: skipped.

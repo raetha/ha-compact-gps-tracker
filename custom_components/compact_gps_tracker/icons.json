@@ -81,6 +81,9 @@
       },
       "pending_fault_count": {
         "default": "mdi:car-clock"
+      },
+      "permanent_fault_count": {
+        "default": "mdi:car-wrench"
       }
     },
     "switch": {

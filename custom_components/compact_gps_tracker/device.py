@@ -194,6 +194,7 @@ class Vehicle:
     fault_count: int | None = None
     fault_codes: list[str] = field(default_factory=list)
     pending_codes: list[str] | None = None  # None until a reading asks for them
+    permanent_codes: list[str] | None = None  # the same (service 0A)
     vin: str | None = None
 
     def take(self, record: Record) -> bool:
@@ -217,6 +218,9 @@ class Vehicle:
             taken = True
         if record.pending_codes is not None:
             self.pending_codes = record.pending_codes.split()
+            taken = True
+        if record.permanent_codes is not None:
+            self.permanent_codes = record.permanent_codes.split()
             taken = True
         return taken
 

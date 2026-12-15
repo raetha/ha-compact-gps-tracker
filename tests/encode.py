@@ -26,7 +26,7 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
     (deg C), signal (dBm), cellular_bytes, impact (g), crash_kmh, rollover, next_report (minutes), model and
     firmware (text), trip_distance (m) and trip_max_speed (km/h), mac
     (aa:bb:cc:dd:ee:ff), and the vehicle's fuel, ev_battery (%), odometer (m),
-    check_engine (bool), fault_count, fault_codes, pending_codes and vin (text),
+    check_engine (bool), fault_count, fault_codes, pending_codes, permanent_codes and vin (text),
     and image (the running firmware image's ID, text)."""
     base = records[0]["time"] if records else 0
     out = bytearray([1]) + sequence.to_bytes(2, "little") + base.to_bytes(4, "little")
@@ -106,6 +106,7 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
             (0xCF, "vin"),
             (0xD0, "fault_codes"),
             (0xD1, "pending_codes"),
+            (0xD6, "permanent_codes"),
             (0xD2, "image"),
         ):
             if key in r:

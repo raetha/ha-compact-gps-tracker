@@ -133,6 +133,14 @@
             "name": "Codes"
           }
         }
+      },
+      "permanent_fault_count": {
+        "name": "Permanent fault codes",
+        "state_attributes": {
+          "codes": {
+            "name": "Codes"
+          }
+        }
       }
     },
     "switch": {

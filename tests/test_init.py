@@ -716,6 +716,8 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     # Pending codes not asked for yet: unknown, not zero
     pending = hass.states.get("sensor.volvo_pending_fault_codes")
     assert pending.state == "unknown" and pending.attributes["codes"] == []
+    permanent = hass.states.get("sensor.volvo_permanent_fault_codes")
+    assert permanent.state == "unknown" and permanent.attributes["codes"] == []
 
     # A later stop that read only some values keeps the others.
     later = {
@@ -726,6 +728,7 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
         "fault_count": 1,
         "fault_codes": "P0420",
         "pending_codes": "P0300 P0301",
+        "permanent_codes": "U0100",
     }
     await post(hass_client_no_auth, batch([later], sequence=3))
     await hass.async_block_till_done()
@@ -736,6 +739,8 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert faults.state == "1" and faults.attributes["codes"] == ["P0420"]
     pending = hass.states.get("sensor.volvo_pending_fault_codes")
     assert pending.state == "2" and pending.attributes["codes"] == ["P0300", "P0301"]
+    permanent = hass.states.get("sensor.volvo_permanent_fault_codes")
+    assert permanent.state == "1" and permanent.attributes["codes"] == ["U0100"]
 
     # Read again with none pending: cleared, the stored codes kept.
     cleared = {"kind": "stop", "time": T + 3000, "pending_codes": ""}
