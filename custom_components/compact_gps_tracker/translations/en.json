@@ -116,7 +116,7 @@
         "name": "Odometer"
       },
       "fault_count": {
-        "name": "Fault codes",
+        "name": "OBD fault codes",
         "state_attributes": {
           "codes": {
             "name": "Codes"
@@ -127,7 +127,7 @@
         "name": "VIN"
       },
       "pending_fault_count": {
-        "name": "Pending fault codes",
+        "name": "OBD pending fault codes",
         "state_attributes": {
           "codes": {
             "name": "Codes"
@@ -135,7 +135,7 @@
         }
       },
       "permanent_fault_count": {
-        "name": "Permanent fault codes",
+        "name": "OBD permanent fault codes",
         "state_attributes": {
           "codes": {
             "name": "Codes"

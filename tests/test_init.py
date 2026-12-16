@@ -710,13 +710,13 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert hass.states.get("sensor.volvo_high_voltage_battery").state == "51"
     assert float(hass.states.get("sensor.volvo_odometer").state) == 101070.4
     assert hass.states.get("binary_sensor.volvo_check_engine").state == "off"
-    faults = hass.states.get("sensor.volvo_fault_codes")
+    faults = hass.states.get("sensor.volvo_obd_fault_codes")
     assert faults.state == "0" and faults.attributes["codes"] == []
     assert hass.states.get("sensor.volvo_vin").state == "WP0ZZZ99ZTS392124"
     # Pending codes not asked for yet: unknown, not zero
-    pending = hass.states.get("sensor.volvo_pending_fault_codes")
+    pending = hass.states.get("sensor.volvo_obd_pending_fault_codes")
     assert pending.state == "unknown" and pending.attributes["codes"] == []
-    permanent = hass.states.get("sensor.volvo_permanent_fault_codes")
+    permanent = hass.states.get("sensor.volvo_obd_permanent_fault_codes")
     assert permanent.state == "unknown" and permanent.attributes["codes"] == []
     make = hass.states.get("sensor.volvo_manufacturer_fault_codes")
     assert make.state == "unknown" and make.attributes["codes"] == []
@@ -738,11 +738,11 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert hass.states.get("sensor.volvo_fuel_level").state == "78"
     assert hass.states.get("sensor.volvo_high_voltage_battery").state == "51"
     assert hass.states.get("binary_sensor.volvo_check_engine").state == "on"
-    faults = hass.states.get("sensor.volvo_fault_codes")
+    faults = hass.states.get("sensor.volvo_obd_fault_codes")
     assert faults.state == "1" and faults.attributes["codes"] == ["P0420"]
-    pending = hass.states.get("sensor.volvo_pending_fault_codes")
+    pending = hass.states.get("sensor.volvo_obd_pending_fault_codes")
     assert pending.state == "2" and pending.attributes["codes"] == ["P0300", "P0301"]
-    permanent = hass.states.get("sensor.volvo_permanent_fault_codes")
+    permanent = hass.states.get("sensor.volvo_obd_permanent_fault_codes")
     assert permanent.state == "1" and permanent.attributes["codes"] == ["U0100"]
     make = hass.states.get("sensor.volvo_manufacturer_fault_codes")
     assert make.state == "2" and make.attributes["codes"] == ["U0100", "B1234"]
@@ -751,21 +751,21 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     cleared = {"kind": "stop", "time": T + 3000, "pending_codes": ""}
     await post(hass_client_no_auth, batch([cleared], sequence=4))
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.volvo_pending_fault_codes").state == "0"
-    assert hass.states.get("sensor.volvo_fault_codes").state == "1"
+    assert hass.states.get("sensor.volvo_obd_pending_fault_codes").state == "0"
+    assert hass.states.get("sensor.volvo_obd_fault_codes").state == "1"
 
     # A trip's start carries the count, not the codes: the codes are kept...
     start = {"kind": "start", "time": T + 3500, "fault_count": 1}
     await post(hass_client_no_auth, batch([start], sequence=5))
     await hass.async_block_till_done()
-    faults = hass.states.get("sensor.volvo_fault_codes")
+    faults = hass.states.get("sensor.volvo_obd_fault_codes")
     assert faults.state == "1" and faults.attributes["codes"] == ["P0420"]
 
     # ...until a count of none clears them.
     fixed = {"kind": "start", "time": T + 3600, "fault_count": 0}
     await post(hass_client_no_auth, batch([fixed], sequence=6))
     await hass.async_block_till_done()
-    faults = hass.states.get("sensor.volvo_fault_codes")
+    faults = hass.states.get("sensor.volvo_obd_fault_codes")
     assert faults.state == "0" and faults.attributes["codes"] == []
     restore = {
         "kind": "stop",
