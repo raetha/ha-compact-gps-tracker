@@ -84,6 +84,9 @@
       },
       "permanent_fault_count": {
         "default": "mdi:car-wrench"
+      },
+      "manufacturer_fault_count": {
+        "default": "mdi:car-cog"
       }
     },
     "switch": {

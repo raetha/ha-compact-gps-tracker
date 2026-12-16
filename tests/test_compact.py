@@ -121,6 +121,7 @@ def test_decodes_the_vehicle_values():
         "vin": "WP0ZZZ99ZTS392124",
         "pending_codes": "P0300",
         "permanent_codes": "U0100",
+        "make_codes": "U0100 B1234",
     }
     (got,) = decode(batch([stop]))[1]
     assert (got.fuel_level, got.ev_battery, got.odometer_m) == (81, 20, 101_070_400)
@@ -128,3 +129,4 @@ def test_decodes_the_vehicle_values():
     assert got.fault_codes == "P0420 U0100" and got.vin == "WP0ZZZ99ZTS392124"
     assert got.pending_codes == "P0300"
     assert got.permanent_codes == "U0100"
+    assert got.make_codes == "U0100 B1234"
