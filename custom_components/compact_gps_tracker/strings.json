@@ -115,6 +115,14 @@
       "odometer": {
         "name": "Odometer"
       },
+      "all_fault_count": {
+        "name": "Fault codes",
+        "state_attributes": {
+          "codes": {
+            "name": "Codes"
+          }
+        }
+      },
       "fault_count": {
         "name": "OBD fault codes",
         "state_attributes": {

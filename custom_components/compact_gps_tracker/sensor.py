@@ -202,6 +202,20 @@ VEHICLE_SENSORS: tuple[CompactGpsSensorDescription, ...] = (
         suggested_display_precision=0,
         value=lambda d: d.vehicle.odometer_km if d.vehicle else None,
     ),
+    # One sensor for automations: every code the car reported, from any list.
+    CompactGpsSensorDescription(
+        key="all_fault_count",
+        translation_key="all_fault_count",
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: (
+            len(codes)
+            if d.vehicle and (codes := d.vehicle.all_codes) is not None
+            else None
+        ),
+        attributes=lambda d: {
+            "codes": (d.vehicle.all_codes or []) if d.vehicle else []
+        },
+    ),
     CompactGpsSensorDescription(
         key="fault_count",
         translation_key="fault_count",

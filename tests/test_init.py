@@ -720,6 +720,8 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert permanent.state == "unknown" and permanent.attributes["codes"] == []
     make = hass.states.get("sensor.volvo_manufacturer_fault_codes")
     assert make.state == "unknown" and make.attributes["codes"] == []
+    every = hass.states.get("sensor.volvo_fault_codes")
+    assert every.state == "0" and every.attributes["codes"] == []
 
     # A later stop that read only some values keeps the others.
     later = {
@@ -746,6 +748,10 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert permanent.state == "1" and permanent.attributes["codes"] == ["U0100"]
     make = hass.states.get("sensor.volvo_manufacturer_fault_codes")
     assert make.state == "2" and make.attributes["codes"] == ["U0100", "B1234"]
+    # Every list in one sensor, each code once.
+    every = hass.states.get("sensor.volvo_fault_codes")
+    assert every.state == "5"
+    assert every.attributes["codes"] == ["B1234", "P0300", "P0301", "P0420", "U0100"]
 
     # Read again with none pending: cleared, the stored codes kept.
     cleared = {"kind": "stop", "time": T + 3000, "pending_codes": ""}

@@ -198,6 +198,14 @@ class Vehicle:
     make_codes: list[str] | None = None  # the same, from the make's own request
     vin: str | None = None
 
+    @property
+    def all_codes(self) -> list[str] | None:
+        """Every code from every list, once each; None until any was read."""
+        lists = (self.pending_codes, self.permanent_codes, self.make_codes)
+        if self.fault_count is None and all(codes is None for codes in lists):
+            return None
+        return sorted(set(self.fault_codes).union(*(codes or [] for codes in lists)))
+
     def take(self, record: Record) -> bool:
         """Take a record's values; returns whether it had any."""
         taken = False

@@ -73,6 +73,9 @@
       "odometer": {
         "default": "mdi:counter"
       },
+      "all_fault_count": {
+        "default": "mdi:car-wrench"
+      },
       "fault_count": {
         "default": "mdi:car-wrench"
       },
