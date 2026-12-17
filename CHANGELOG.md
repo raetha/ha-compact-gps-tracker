@@ -18,6 +18,7 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - **The car's own values,** for dongles with the OBD package: fuel level, odometer, a hybrid's or an EV's battery, the check engine light, stored, pending and permanent fault codes, a Volvo's own fault codes from every module, one Fault codes sensor that gathers them all for automations, and the VIN.
 - **Crashes:** an impact event with the peak force, the change of speed and where it happened, and a rollover event, for dongles with crash detection.
 - **Cellular data:** a sensor with the dongle's cellular data so far, for a daily or monthly total with Home Assistant's statistics or a Utility Meter helper; cellular signal, satellites and HDOP as diagnostics.
+- **At home, Home Assistant's local address:** the integration gives the dongle Home Assistant's local address, and on a Wi-Fi connection where that answers the dongle sends everything there (reports, log uploads, firmware downloads), through Home Assistant Link elsewhere. The address is never logged.
 - **Safe diagnostics:** the webhook address is never logged, and diagnostics leave out coordinates and the VIN.
 
 [Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev

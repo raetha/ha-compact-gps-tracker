@@ -74,7 +74,7 @@ KNOWN_REQUESTS: Final = frozenset(
 # base64-encoded like every body (a batch's would start "A", its version byte)
 OFFER_REQUEST: Final = b64encode(b"?F")
 # The dongle's request for Home Assistant's local address for its webhook,
-# to send log uploads to on Wi-Fi instead of through Home Assistant Link: "?H"
+# to send everything to on its home network instead of through Home Assistant Link: "?H"
 LOCAL_REQUEST: Final = b64encode(b"?H")
 
 # Options: a firmware image to upload, whether it may download over cellular,
