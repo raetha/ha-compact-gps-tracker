@@ -49,6 +49,9 @@ _DESC_AT = 32
 # builds reproducibly, so the app description's own time and date are empty.
 _ESPHOME_BUILT = re.compile(rb"(20\d\d-\d\d-\d\d \d\d:\d\d):\d\d [+-]\d{4}")
 _DESC_MAGIC = b"\x32\x54\xcd\xab"  # 0xABCD5432, little-endian
+# The version ESPHome for Freematics reports with its identity, stored after
+# this marker in the image ("firmware-version:0.1.0+b7f80d2")
+_VERSION = re.compile(rb"firmware-version:([\x21-\x7e]{1,32})\x00")
 
 
 class FirmwareError(Exception):
@@ -67,10 +70,15 @@ class Image:
         str  # "2026-12-11 07:30" (ESPHome's), or "Dec  9 2026 00:04:12"; may be empty
     )
     key: str  # the link's random part
+    version: str = ""  # as the dongle will report it ("0.1.0+b7f80d2"); may be empty
 
     @property
     def label(self) -> str:
-        """How Home Assistant shows the version: when it was built, and its ID."""
+        """How Home Assistant shows the version: the version the dongle will
+        report when the image says (as the installed version shows), else
+        when it was built; and its ID."""
+        if self.version:
+            return f"{self.version} ({self.image_id[:8]})"
         if built := " ".join(self.built.split()):
             return f"{built} ({self.image_id[:8]})"
         return self.image_id[:8]
@@ -96,9 +104,9 @@ def deflate(data: bytes) -> bytes:
     return compressor.compress(data) + compressor.flush()
 
 
-def read_image(data: bytes) -> tuple[str, str, str]:
-    """The image's ID, project name and build time; FirmwareError when it
-    isn't an ESP32 app image."""
+def read_image(data: bytes) -> tuple[str, str, str, str]:
+    """The image's ID, project name, build time and version (empty when it
+    has none); FirmwareError when it isn't an ESP32 app image."""
     if len(data) > MAX_IMAGE_SIZE:
         raise FirmwareError("image_too_large")
     if len(data) < _DESC_AT + 176 or data[0] != _IMAGE_MAGIC:
@@ -112,7 +120,8 @@ def read_image(data: bytes) -> tuple[str, str, str]:
         built = match.group(1).decode()
     # esp_app_get_elf_sha256() on the dongle gives the first 8 bytes as hex
     image_id = desc[144:152].hex()
-    return image_id, project, built
+    version = match.group(1).decode() if (match := _VERSION.search(data)) else ""
+    return image_id, project, built, version
 
 
 class FirmwareStore:
@@ -145,7 +154,7 @@ class FirmwareStore:
 
     async def async_set(self, data: bytes) -> Image:
         """Keep a new image (FirmwareError when it isn't one), replacing any."""
-        image_id, project, built = read_image(data)
+        image_id, project, built, version = read_image(data)
         image = Image(
             image_id=image_id,
             md5=hashlib.md5(data).hexdigest(),  # what the dongle checks
@@ -153,6 +162,7 @@ class FirmwareStore:
             project=project,
             built=built,
             key=secrets.token_hex(16),
+            version=version,
         )
         await self._hass.async_add_executor_job(self._write, deflate(data))
         self._forget_key()

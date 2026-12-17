@@ -53,6 +53,7 @@ def image(
     project: str = "volvo",
     size: int = 4096,
     esphome: bool = False,
+    version: str = "",
 ) -> bytes:
     """An ESP32 app image as Device Builder's OTA download has it. ESPHome
     builds reproducibly (no time in the app description) and says when it
@@ -69,6 +70,8 @@ def image(
     data = head + bytes(desc)
     if esphome:
         data += b"compiled on %s\x00" + b"2026-12-11 07:30:57 -0500\x00"
+    if version:
+        data += b"firmware-version:" + version.encode() + b"\x00"
     return data + bytes(size - len(data))
 
 
@@ -142,18 +145,27 @@ async def external(hass: HomeAssistant) -> None:
 
 
 def test_read_image() -> None:
-    assert read_image(image()) == (NEW, "volvo", "Dec  9 2026 00:04:12")
-    assert read_image(image(esphome=True)) == (NEW, "volvo", "2026-12-11 07:30")
+    assert read_image(image()) == (NEW, "volvo", "Dec  9 2026 00:04:12", "")
+    assert read_image(image(esphome=True)) == (NEW, "volvo", "2026-12-11 07:30", "")
+    assert read_image(image(esphome=True, version="0.1.0+b7f80d2")) == (
+        NEW,
+        "volvo",
+        "2026-12-11 07:30",
+        "0.1.0+b7f80d2",
+    )
     no_time = bytearray(image(esphome=True))
     no_time[no_time.index(b"2026-12-11") :] = bytes(
         len(no_time) - no_time.index(b"2026-12-11")
     )
-    assert read_image(bytes(no_time)) == (NEW, "volvo", "")
+    assert read_image(bytes(no_time)) == (NEW, "volvo", "", "")
     labels = [
         firmware.Image(NEW, "", 0, "", built, "").label
         for built in ("2026-12-11 07:30", "")
     ]
     assert labels == ["2026-12-11 07:30 (a1b2c3d4)", "a1b2c3d4"]
+    # The version the dongle will report, as the installed version shows it
+    versioned = firmware.Image(NEW, "", 0, "", "2026-12-11 07:30", "", "0.1.0+b7f80d2")
+    assert versioned.label == "0.1.0+b7f80d2 (a1b2c3d4)"
     for bad in (b"", image()[:100], b"\x00" + image()[1:]):
         with pytest.raises(FirmwareError, match="not_an_image"):
             read_image(bad)
