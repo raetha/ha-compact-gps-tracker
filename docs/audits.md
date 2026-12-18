@@ -9,13 +9,30 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 3. **Security:** sessions can't read code scanning, Dependabot or secret scanning alerts: ask the owner. Run CodeQL locally (the `python-security-and-quality` and `actions-security-and-quality` suites) over a copy of the tracked files. The webhook ID never reaches a log, diagnostics redact it and carry no coordinates, and the webhook answers with an empty 200.
 4. **Checks:** everything in `CLAUDE.md` → "Validate", with 100% coverage.
 5. **The contract with the dongle:** `compact.py` here and `tests/compact.py` in raetha/esphome-freematics differ only in their docstrings.
-6. **Data and load, measured:** the webhook still answers with an empty 200 or a letter per waiting request, nothing added makes the dongle send more or more often, and a batch is handled once without blocking (time it with a large batch). Any protocol idea is weighed with the dongle's measured costs per batch (esphome-freematics' configurations.md and audits): on LTE the request costs dwarf the records, so the body format pays only where it saves real bytes.
+6. **Data and load, measured:** the webhook still answers with an empty 200 or a letter per waiting request, nothing added makes the dongle send more or more often, and a batch is handled once without blocking (time it: `COMPACT_GPS_BENCH=1 pytest tests/test_load.py -s`). Any protocol idea is weighed with the dongle's measured costs per batch (esphome-freematics' configurations.md and audits): on LTE the request costs dwarf the records, so the body format pays only where it saves real bytes.
 7. **Quality scale:** `python3 scripts/check_quality_scale.py`, then the review in `docs/quality-scale.md`.
 8. **Entity model:** against Home Assistant's current developer guidance (state and attributes, naming, categories); every name through `strings.json`, identical to `translations/en.json`.
 9. **Upstream:** Home Assistant releases since the last review (webhook, cloud, device_tracker, event platform changes), and the tests against the newest beta where the test harness allows it.
 10. **Docs:** README and `docs/development.md` match the code (intervals, entity names, the automation example); the `[Unreleased]` section reads as release notes.
 11. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
 12. **Record it:** a dated section below, and changelog lines for anything users notice.
+
+## 2026-12-17: final review before 0.1.0 (second)
+
+Alongside the dongle's (its `docs/audits.md`), after 12-15 to 12-17's changes (the combined Fault codes sensor, firmware versions from the image, the local address for everything). Every step of this checklist and of `repo-review`:
+
+1. **Pull requests:** none open but the release pull request (#5).
+2. **Pins:** taken: ruff 0.17.8 (patch) and mypy 2.5.0 (core's pin now). pytest-homeassistant-custom-component 0.13.375 is still its newest (Home Assistant 2026.10.4, while 2026.12.2 is out and newest). Actions at their latest tags; hassfest's pin unchanged.
+3. **Security:** CodeQL 2.27.7 (Python and Actions security-and-quality suites): nothing. The webhook ID and the firmware link's key never logged; the local address answered only to the dongle's `?H` and never logged. Alerts: ask the owner.
+4. **Checks:** ruff, mypy, pytest at 100% coverage, the markdown, release and quality-scale checks pass.
+5. **The contract with the dongle:** `compact.py` and the dongle's `tests/compact.py` differ only in their docstrings; extra 23 (manufacturer fault codes) is gone from both, and an older dongle that sent it would have it skipped like any extra this reader doesn't know.
+6. **Data and load, measured:** the answers are unchanged (an empty 200 or a letter per waiting request; `?H` answers the local address). Kept now as `tests/test_load.py` (skipped unless `COMPACT_GPS_BENCH=1`): 40 records (the most the dongle sends) in 27 ms, 2,000 records (a body near the limit) in 72 ms, posted through the test client and handled.
+7. **Quality scale:** all 54 rules covered, Platinum.
+8. **Entity model:** the Manufacturer fault codes sensor is out with the dongle's request; the Fault codes sensor gathers stored, pending and permanent codes; every name through `strings.json`, identical to `translations/en.json`.
+9. **Upstream:** Home Assistant 2026.12.2 is the newest release; nothing in webhook, cloud, device tracker or event platforms since the last review that this uses.
+10. **Docs:** README's setup now explains the local address for everything, and the firmware section the uploaded image's version; the `[Unreleased]` section reads as release notes.
+11. **Leftovers:** none. **Refactoring:** `device.py` (848 lines) holds the device's state, the webhook handling and the requests; splitting the requests out is proposed for after the release.
+12. **Record it:** this section.
 
 ## 2026-12-15: resource budget review
 

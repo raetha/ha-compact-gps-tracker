@@ -21,4 +21,8 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - **At home, Home Assistant's local address:** the integration gives the dongle Home Assistant's local address, and on a Wi-Fi connection where that answers the dongle sends everything there (reports, log uploads, firmware downloads), through Home Assistant Link elsewhere. The address is never logged.
 - **Safe diagnostics:** the webhook address is never logged, and diagnostics leave out coordinates and the VIN.
 
+### Internal
+
+- Checks on ruff 0.17.8 and mypy 2.5.0; a load measurement for reviews (`tests/test_load.py`).
+
 [Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev
