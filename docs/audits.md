@@ -31,7 +31,7 @@ Alongside the dongle's (its `docs/audits.md`), after 12-15 to 12-17's changes (t
 8. **Entity model:** the Manufacturer fault codes sensor is out with the dongle's request; the Fault codes sensor gathers stored, pending and permanent codes; every name through `strings.json`, identical to `translations/en.json`.
 9. **Upstream:** Home Assistant 2026.12.2 is the newest release; nothing in webhook, cloud, device tracker or event platforms since the last review that this uses.
 10. **Docs:** README's setup now explains the local address for everything, and the firmware section the uploaded image's version; the `[Unreleased]` section reads as release notes.
-11. **Leftovers:** none. **Refactoring:** `device.py` (848 lines) holds the device's state, the webhook handling and the requests; splitting the requests out is proposed for after the release.
+11. **Leftovers:** none. **Refactoring:** `device.py` (848 lines) held the data classes, the device's state, the webhook handling and the requests: the data classes (position, trips, events, vehicle) are now in `state.py`, leaving the device and what changes it (694 lines). Done before the release at the owner's word, no behaviour change. **The test harness:** pytest-homeassistant-custom-component's newest release is still 0.13.375 (PyPI, 2026-10-25, Home Assistant 2026.10.4); forced onto Home Assistant 2026.12.2 it doesn't load (Home Assistant's `httpx2` alias, a logger helper it imports that 2026.12 removed), so the tests can't run on 2026.12 until it releases again; hassfest and the HACS action check against current Home Assistant.
 12. **Record it:** this section.
 
 ## 2026-12-15: resource budget review
