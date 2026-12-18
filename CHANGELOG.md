@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 First release of Compact GPS Tracker: a Home Assistant integration for GPS trackers that report in a compact format through a webhook, made for Freematics ONE+ OBD-II dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics). Each car's dongle posts small batches of records over cellular or Wi-Fi, through Home Assistant Link or your own HTTPS address; the integration turns them into a tracker on the map, trips, and sensors, with nothing polled.
 
 Install it from the Marketplace, add a dongle by name, and give the webhook address it shows to the dongle's configuration (the [README](https://github.com/raetha/ha-compact-gps-tracker/blob/main/README.md) walks through it).
@@ -27,4 +29,5 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - The values kept for each dongle (position, trips, events, vehicle) in a module of their own (`state.py`); no change in behaviour.
 - Saved values from an earlier version load without the ones this version no longer has (a test build's Manufacturer fault codes stopped setup).
 
-[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev
+[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...dev
+[0.1.0]: https://github.com/raetha/ha-compact-gps-tracker/releases/tag/0.1.0
