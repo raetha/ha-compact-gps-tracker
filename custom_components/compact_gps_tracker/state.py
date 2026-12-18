@@ -3,11 +3,19 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import datetime
 from typing import Any
 
 from .compact import Record
+
+
+def restore[T](cls: type[T], saved: dict[str, Any]) -> T:
+    """A data class from what an earlier version saved: values it no longer
+    has are left out (a removed sensor's), ones it didn't have yet take their
+    defaults."""
+    known = {f.name for f in fields(cls)}  # type: ignore[arg-type]
+    return cls(**{key: value for key, value in saved.items() if key in known})
 
 
 @dataclass

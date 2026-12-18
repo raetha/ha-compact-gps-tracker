@@ -236,6 +236,30 @@ async def test_remove_deletes_the_cloud_webhook_and_storage(
     assert f"{DOMAIN}.{entry.entry_id}" not in hass_storage
 
 
+async def test_saved_values_from_an_earlier_version_load(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_storage
+) -> None:
+    """A value an earlier version saved and this one no longer has (the
+    Manufacturer fault codes) is left out; the others load."""
+    entry.add_to_hass(hass)
+    hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
+        "version": 1,
+        "key": f"{DOMAIN}.{entry.entry_id}",
+        "data": {
+            "last_time": T,
+            "vehicle": {
+                "fuel_level": 64,
+                "fault_codes": ["P0420"],
+                "make_codes": ["U0100"],
+            },
+        },
+    }
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert hass.states.get("sensor.volvo_fuel_level").state == "64"
+
+
 async def test_entities_have_stable_ids(
     hass: HomeAssistant, loaded: MockConfigEntry, entity_registry: er.EntityRegistry
 ) -> None:

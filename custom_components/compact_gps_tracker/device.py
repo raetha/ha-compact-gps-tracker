@@ -36,7 +36,15 @@ from .const import (
     SLEEP_GRACE,
     UNAVAILABLE_AFTER,
 )
-from .state import BatchInfo, DeviceEvent, Position, Trip, TripSummary, Vehicle
+from .state import (
+    BatchInfo,
+    DeviceEvent,
+    Position,
+    Trip,
+    TripSummary,
+    Vehicle,
+    restore,
+)
 
 if TYPE_CHECKING:
     from .firmware import FirmwareStore
@@ -236,7 +244,7 @@ class CompactGpsDevice:
         self.last_time = data.get("last_time", 0)
         self.last_start = data.get("last_start", 0)
         if (position := data.get("position")) is not None:
-            self.position = Position(**position)
+            self.position = restore(Position, position)
         if (position_time := data.get("position_time")) is not None:
             self.position_time = datetime.fromtimestamp(position_time, UTC)
         self.moving = data.get("moving")
@@ -250,11 +258,11 @@ class CompactGpsDevice:
         self.image = data.get("image")
         self.mac = data.get("mac")
         if (trip := data.get("trip")) is not None:
-            self.trip = Trip(**trip)
+            self.trip = restore(Trip, trip)
         if (last_trip := data.get("last_trip")) is not None:
-            self.last_trip = TripSummary(**last_trip)
+            self.last_trip = restore(TripSummary, last_trip)
         if vehicle := data.get("vehicle"):
-            self.vehicle = Vehicle(**vehicle)
+            self.vehicle = restore(Vehicle, vehicle)
         # A request this version no longer has is dropped, not sent forever.
         self.requests = set(data.get("requests", [])) & KNOWN_REQUESTS
 
