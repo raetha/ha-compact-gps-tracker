@@ -195,13 +195,12 @@ class Vehicle:
     fault_codes: list[str] = field(default_factory=list)
     pending_codes: list[str] | None = None  # None until a reading asks for them
     permanent_codes: list[str] | None = None  # the same (service 0A)
-    make_codes: list[str] | None = None  # the same, from the make's own request
     vin: str | None = None
 
     @property
     def all_codes(self) -> list[str] | None:
         """Every code from every list, once each; None until any was read."""
-        lists = (self.pending_codes, self.permanent_codes, self.make_codes)
+        lists = (self.pending_codes, self.permanent_codes)
         if self.fault_count is None and all(codes is None for codes in lists):
             return None
         return sorted(set(self.fault_codes).union(*(codes or [] for codes in lists)))
@@ -230,9 +229,6 @@ class Vehicle:
             taken = True
         if record.permanent_codes is not None:
             self.permanent_codes = record.permanent_codes.split()
-            taken = True
-        if record.make_codes is not None:
-            self.make_codes = record.make_codes.split()
             taken = True
         return taken
 

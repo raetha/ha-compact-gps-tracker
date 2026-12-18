@@ -251,21 +251,6 @@ VEHICLE_SENSORS: tuple[CompactGpsSensorDescription, ...] = (
             "codes": (d.vehicle.permanent_codes or []) if d.vehicle else []
         },
     ),
-    # The make's own fault-code request (a Volvo's, for now): codes from every
-    # module, emissions or not, that the standard requests don't show
-    CompactGpsSensorDescription(
-        key="manufacturer_fault_count",
-        translation_key="manufacturer_fault_count",
-        state_class=SensorStateClass.MEASUREMENT,
-        value=lambda d: (
-            len(d.vehicle.make_codes)
-            if d.vehicle and d.vehicle.make_codes is not None
-            else None
-        ),
-        attributes=lambda d: {
-            "codes": (d.vehicle.make_codes or []) if d.vehicle else []
-        },
-    ),
     CompactGpsSensorDescription(
         key="vin",
         translation_key="vin",
