@@ -24,5 +24,6 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 ### Internal
 
 - Checks on ruff 0.17.8 and mypy 2.5.0; a load measurement for reviews (`tests/test_load.py`).
+- The values kept for each dongle (position, trips, events, vehicle) in a module of their own (`state.py`); no change in behaviour.
 
 [Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev
