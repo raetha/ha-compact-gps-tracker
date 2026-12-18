@@ -24,8 +24,6 @@ A Home Assistant integration for GPS trackers that report in a compact, low-data
 
 No Traccar server is needed, and it uses little cellular data: a record is about 11 bytes (15 as the base64 text that goes over the air), sent in batches every 4½ minutes (the dongle's `ha_send_interval`) and at once when a trip starts or stops. Home Assistant can't store back-dated positions, so records sent late (after a coverage gap) update the device to the newest one without a track history; for drive history and replay, run Traccar as well (the dongle can report to both).
 
-Not released yet: it's being built and tested.
-
 What it's for: seeing where each car is and whether it's on the road, being told when a trip starts or stops or the car takes a hard knock, keeping a log of trips (distance, time, speeds), and noticing when a dongle has gone quiet.
 
 ## Supported devices
