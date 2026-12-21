@@ -26,5 +26,6 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - Checks on ruff 0.17.8 and mypy 2.5.0; a load measurement for reviews (`tests/test_load.py`).
 - The values kept for each dongle (position, trips, events, vehicle) in a module of their own (`state.py`); no change in behaviour.
 - Saved values from an earlier version load without the ones this version no longer has (a test build's Manufacturer fault codes stopped setup).
+- Tests pin habluetooth 9.0.0 until Home Assistant's test harness works with 10.x, and the hassfest check runs on Home Assistant's latest actions.
 
 [Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/commits/dev
