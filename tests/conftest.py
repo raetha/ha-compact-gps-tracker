@@ -13,11 +13,13 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.compact_gps_tracker.const import (
     CONF_CLOUDHOOK,
+    CONF_FIRMWARE_KEY,
     CONF_WEBHOOK_ID,
     DOMAIN,
 )
 
 WEBHOOK_ID = "0123456789abcdef"
+FIRMWARE_KEY = "00112233445566778899aabbccddeeff"
 
 
 @pytest.fixture(autouse=True)
@@ -32,7 +34,11 @@ def entry() -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         title="Volvo",
-        data={CONF_WEBHOOK_ID: WEBHOOK_ID, CONF_CLOUDHOOK: False},
+        data={
+            CONF_WEBHOOK_ID: WEBHOOK_ID,
+            CONF_CLOUDHOOK: False,
+            CONF_FIRMWARE_KEY: FIRMWARE_KEY,
+        },
     )
 
 

@@ -52,7 +52,7 @@ REQUEST_UPLOAD_LOG: Final = "L"
 # Install the uploaded firmware image, over any network or over Wi-Fi only:
 # sent with every answer until the dongle reports running it (only with its
 # uplink-ha-firmware.yaml); the dongle asks for the image's link once it can
-# download it (OFFER_REQUEST)
+# download it (OFFER_PREFIX)
 REQUEST_UPDATE: Final = "U"
 REQUEST_UPDATE_WIFI: Final = "W"
 REQUESTS_UPDATE: Final = frozenset({REQUEST_UPDATE, REQUEST_UPDATE_WIFI})
@@ -70,9 +70,19 @@ KNOWN_REQUESTS: Final = frozenset(
     {REQUEST_UPLOAD_LOG, *REQUESTS_UPDATE, *REQUESTS_ONCE}
 )
 
-# The dongle's request for the waiting firmware update's MD5 and link: "?F",
-# base64-encoded like every body (a batch's would start "A", its version byte)
-OFFER_REQUEST: Final = b64encode(b"?F")
+# The dongle's request for the waiting firmware update's MD5 and link:
+# "?F <Unix time> <proof>", base64-encoded like every body (a batch's starts
+# "A", its version byte), the proof HMAC-SHA256 of "?F <time>" with the
+# dongle's firmware key (firmware.offer_proof); any body whose base64 starts
+# like "?F"'s is taken as one
+OFFER_PREFIX: Final = b64encode(b"?F")[:3]
+# A request this far from Home Assistant's clock is refused (seconds), as is
+# one no newer than the last taken: each proof works once
+OFFER_WINDOW: Final = 300
+# The key a dongle proves it has before it gets the firmware link (32 hex
+# digits): the webhook URL alone doesn't get the image, which holds the
+# secrets it was built with
+CONF_FIRMWARE_KEY: Final = "firmware_key"
 # The dongle's request for Home Assistant's local address for its webhook,
 # to send everything to on its home network instead of through Home Assistant Link: "?H"
 LOCAL_REQUEST: Final = b64encode(b"?H")

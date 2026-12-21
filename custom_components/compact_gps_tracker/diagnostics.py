@@ -1,4 +1,4 @@
-"""Diagnostics, safe to post publicly: the webhook ID is the dongle's only key."""
+"""Diagnostics, safe to post publicly: the webhook ID and the firmware key redacted."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.core import HomeAssistant
 
 from . import CompactGpsConfigEntry
-from .const import CONF_WEBHOOK_ID
+from .const import CONF_FIRMWARE_KEY, CONF_WEBHOOK_ID
 
 REDACTED = "**REDACTED**"
 
@@ -17,10 +17,13 @@ REDACTED = "**REDACTED**"
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: CompactGpsConfigEntry
 ) -> dict[str, Any]:
-    """The entry (webhook ID redacted) and what the dongle has sent since start."""
+    """The entry (webhook ID and firmware key redacted), and what the dongle has
+    sent since start."""
     device = entry.runtime_data
     return {
-        "entry": async_redact_data(dict(entry.data), {CONF_WEBHOOK_ID}),
+        "entry": async_redact_data(
+            dict(entry.data), {CONF_WEBHOOK_ID, CONF_FIRMWARE_KEY}
+        ),
         "batches": device.batches,
         "records": device.records,
         "repeats": device.repeats,

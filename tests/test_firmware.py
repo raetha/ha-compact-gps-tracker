@@ -20,21 +20,24 @@ from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.compact_gps_tracker import firmware
 from custom_components.compact_gps_tracker.const import (
     CONF_FIRMWARE,
+    CONF_FIRMWARE_KEY,
     CONF_REMOVE_FIRMWARE,
     CONF_UPDATE_OVER_CELLULAR,
     DOMAIN,
+    OFFER_PREFIX,
 )
 from custom_components.compact_gps_tracker.diagnostics import (
     async_get_config_entry_diagnostics,
 )
 from custom_components.compact_gps_tracker.firmware import FirmwareError, read_image
 
-from .conftest import WEBHOOK_ID
+from .conftest import FIRMWARE_KEY, WEBHOOK_ID
 from .encode import batch
 
 URL = f"/api/webhook/{WEBHOOK_ID}"
@@ -78,6 +81,17 @@ def image(
 async def post(client, body: bytes, raw: bool = False):
     """Post as the dongle does: base64 text."""
     return await client.post(URL, data=body if raw else base64.b64encode(body))
+
+
+# Each request for the link is newer than the last, within Home Assistant's window
+_asked = itertools.count(int(time.time()) - 200)
+
+
+async def ask(client, key: str = FIRMWARE_KEY, when: int | None = None):
+    """The dongle's request for the link, with its proof of the firmware key."""
+    when = next(_asked) if when is None else when
+    proof = firmware.offer_proof(key, when)
+    return await post(client, f"?F {when} {proof}".encode())
 
 
 async def report(client, image_id: str = RUNNING, **extra: Any) -> str:
@@ -221,7 +235,7 @@ async def test_an_update_from_upload_to_install(
     assert state.attributes["in_progress"] is False
 
     # Nothing waits: the dongle's request for the link finds nothing
-    response = await post(client, b"?F")
+    response = await ask(client)
     assert response.status == 404
 
     await install(hass)
@@ -229,7 +243,7 @@ async def test_an_update_from_upload_to_install(
     # Each answer carries the letter, never the link: Wi-Fi only by default
     assert await report(client) == "W"
     assert await report(client) == "W"
-    response = await post(client, b"?F")
+    response = await ask(client)
     assert response.status == 200
     letters, line = (await response.text()).split("\n")
     md5, size, link = line.split(" ")
@@ -370,10 +384,10 @@ async def test_an_offer_that_cant_be_made_warns_once(
     await hass.config.async_update(external_url=None)
     caplog.set_level(logging.WARNING)
     for _ in range(2):
-        assert (await post(client, b"?F")).status == 404
+        assert (await ask(client)).status == 404
     assert caplog.text.count("can't be offered") == 1
     await hass.config.async_update(external_url=EXTERNAL)
-    assert (await post(client, b"?F")).status == 200
+    assert (await ask(client)).status == 200
 
 
 async def test_options_refuse_what_isnt_an_image(
@@ -426,7 +440,7 @@ async def test_the_image_survives_a_restart(
     assert await hass.config_entries.async_reload(loaded.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(ENTITY).attributes["latest_version"].endswith("(a1b2c3d4)")
-    response = await post(client, b"?F")
+    response = await ask(client)
     assert response.status == 200
     link = (await response.text()).split(" ")[-1]
     assert (await client.get(link.removeprefix(EXTERNAL))).status == 200
@@ -503,14 +517,69 @@ async def test_diagnostics_show_the_image_not_its_link(
         "built": "Dec  9 2026 00:04:12",
     }
     assert loaded.runtime_data.updates.image.key not in str(diag)
+    assert FIRMWARE_KEY not in str(diag)
 
 
 async def test_the_link_request_is_not_a_batch() -> None:
     """A batch's base64 starts with its version byte's: "A"."""
-    assert base64.b64encode(b"?F") == b"P0Y="
+    assert base64.b64encode(b"?F 1766275200 ab")[:3] == OFFER_PREFIX == b"P0Y"
     assert base64.b64encode(batch([{"kind": "heartbeat", "time": T}]))[:1] == b"A"
 
 
 @pytest.mark.parametrize("domain", [DOMAIN])
 def test_view_url_has_the_domain(domain: str) -> None:
     assert firmware.VIEW_URL.startswith(f"/api/{domain}_firmware/")
+
+
+async def test_the_link_needs_the_firmware_key(
+    hass: HomeAssistant,
+    loaded: MockConfigEntry,
+    hass_client_no_auth,
+    external,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """The webhook URL alone doesn't get the image: each request proves the
+    key, near Home Assistant's clock, and works once."""
+    client = await hass_client_no_auth()
+    await report(client)
+    await upload(hass, loaded, tmp_path, image())
+    await install(hass)
+    caplog.set_level(logging.WARNING)
+    now = int(time.time())
+    refused = [
+        b"?F",  # a dongle built before the key existed
+        f"?F {now} {'0' * 64}".encode(),  # a wrong proof
+        f"?F {now} {firmware.offer_proof('ff' * 16, now)}".encode(),  # another key
+        f"?F {now - 400} {firmware.offer_proof(FIRMWARE_KEY, now - 400)}".encode(),
+        f"?F {now + 400} {firmware.offer_proof(FIRMWARE_KEY, now + 400)}".encode(),
+        f"?F x {firmware.offer_proof(FIRMWARE_KEY, now)}".encode(),
+    ]
+    for body in refused:
+        assert (await post(client, body)).status == 403
+    assert caplog.text.count("without its firmware key") == 1
+    assert FIRMWARE_KEY not in caplog.text
+    # The right proof: offered, once
+    assert (await ask(client, when=now)).status == 200
+    assert (await ask(client, when=now)).status == 403
+    assert (await ask(client, when=now - 1)).status == 403
+    assert caplog.text.count("without its firmware key") == 2
+    assert (await ask(client, when=now + 1)).status == 200
+    # Not base64, though it starts like a request for the link
+    assert (await post(client, OFFER_PREFIX + b"!", raw=True)).status == 400
+
+
+async def test_an_entry_from_before_the_key_gets_one(
+    hass: HomeAssistant, entry: MockConfigEntry
+) -> None:
+    data = dict(entry.data)
+    del data[CONF_FIRMWARE_KEY]
+    old = MockConfigEntry(domain=DOMAIN, title="Volvo", data=data)
+    await async_setup_component(hass, "http", {})
+    old.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(old.entry_id)
+    await hass.async_block_till_done()
+    key = old.data[CONF_FIRMWARE_KEY]
+    assert len(bytes.fromhex(key)) == 16
+    assert await hass.config_entries.async_reload(old.entry_id)
+    assert old.data[CONF_FIRMWARE_KEY] == key

@@ -6,7 +6,7 @@
 
 # Compact GPS Tracker for Home Assistant
 
-A Home Assistant integration for GPS trackers that report in a compact, low-data format through a webhook: built for Freematics ONE+ OBD dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics), and open to any device with a GPS and a network connection that sends the same batches (its `compact_gps_uplink` component, or the format in `custom_components/compact_gps_tracker/compact.py`). Each tracker (called the dongle below) posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
+A Home Assistant integration for GPS trackers that report in a compact, low-data format through a webhook: built for Freematics ONE+ OBD dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics), and open to any device with a GPS and a network connection that sends the same batches (its `compact_gps_uplink` component, or your own sender: [docs/protocol.md](docs/protocol.md)). Each tracker (called the dongle below) posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
 
 - a device tracker, with an accuracy estimated from the satellite fix;
 - speed, heading, altitude, battery voltage and temperature sensors, and satellites, HDOP, cellular signal, cellular data and last report as diagnostics;
@@ -28,7 +28,7 @@ What it's for: seeing where each car is and whether it's on the road, being told
 
 ## Supported devices
 
-Freematics ONE+ dongles (tested on the Model B) running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) with its Home Assistant webhook uplink (`packages/uplink-ha-webhook.yaml`, the `compact_gps_uplink` component). Other hardware can use that component, or send the compact batches itself. The stock Freematics firmware and other trackers aren't supported: they don't send this integration's batches.
+Freematics ONE+ dongles (tested on the Model B) running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) with its Home Assistant webhook uplink (`packages/uplink-ha-webhook.yaml`, the `compact_gps_uplink` component). Other hardware can use that component (any ESP32 with a GPS and a network), or send the compact batches itself: [docs/protocol.md](docs/protocol.md) describes the format, the webhook and its answers, with a worked example, and [scripts/compact_sender.py](scripts/compact_sender.py) is a short reference sender in Python, also a way to try the integration without a device. The stock Freematics firmware and other trackers aren't supported: they don't send this integration's batches.
 
 <!-- ha-marketplace:exclude-start -->
 
@@ -85,11 +85,15 @@ Nothing is polled: the dongle sends a batch every 4½ minutes on a trip (its `ha
 
 A dongle with ESPHome for Freematics' `uplink-ha-firmware.yaml` (installed once with Device Builder) reports the firmware image it runs, and gets a Firmware update entity. To update it, or roll it back:
 
+Once, before the first update: in the integration, the dongle's Configure shows its **firmware key**. In ESPHome Device Builder, add it to Secrets under a name of its own (such as `volvo_firmware_key`), set the device config's `ha_firmware_key: !secret volvo_firmware_key`, and install once from Device Builder. The dongle proves it has the key before it gets an image, so the webhook URL alone never does.
+
 1. In ESPHome Device Builder, the dongle's menu → Download → "OTA format" (a `.bin` file).
 2. Settings → Devices & services → Compact GPS Tracker → the dongle's Configure: upload the image. The update entity shows it as the latest version, in the form the installed version takes (`0.1.0+b7f80d2 (882117c1)`: the version and the commit it was built from, then the image's ID); an image that doesn't carry its version shows when it was built instead. Any image other than the running one counts, so an older one rolls back.
 3. Install it from the update entity. The request waits for the dongle's next batch; the dongle downloads the image once it's parked, with enough memory and its car battery not low, and restarts into it (one that doesn't start properly rolls back by itself). The entity shows the install in progress until the dongle reports running the image. Removing the image in the options withdraws an install that's waiting.
 
-The dongle downloads from Home Assistant's external HTTPS address (Settings → System → Network, or Home Assistant Link's remote access), or at home from its local address, at a link with a random key that only the dongle gets, and only once it's ready to download. Home Assistant Link's webhook relay can't carry the download.
+The dongle downloads from Home Assistant's external HTTPS address (Settings → System → Network, or Home Assistant Link's remote access), or at home from its local address, at a link with a random key that only the dongle gets, once it's ready to download and has proved it has its firmware key. Home Assistant Link's webhook relay can't carry the download.
+
+**Security:** an ESPHome image holds what went into its build: the Wi-Fi password, the API and OTA keys, the webhook URL. So getting one takes two keys: the link is given only to a request posted to the dongle's webhook that proves it has the firmware key (each proof works once, within 5 minutes of Home Assistant's clock, and the key itself never travels), and the link's own random key opens the image only until the dongle runs it (or the image is removed). Someone who learned the webhook URL could post fake positions, but not fetch the image. Keep both in ESPHome's secrets and out of anything you share; the integration never logs them, and diagnostics redact them.
 
 **Cellular data:** an image is about 1.2 MB, which Home Assistant serves deflated (about 0.8 MB to download), and a download cut short starts over. By default the dongle waits for Wi-Fi, any network it knows; Allow updates over cellular in the options lets it download over cellular too, with a usable signal, which on a pay-as-you-go SIM costs more than weeks of tracking.
 
