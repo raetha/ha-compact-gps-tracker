@@ -60,10 +60,20 @@ def test_check_keeps_released_sections_frozen(tmp_path):
     edited = CHANGELOG.replace("- First.", "- First.\n- Slipped in.")
     [problem] = release.check(edited, "1.2.0", released_from=CHANGELOG)
     assert "[1.0.0]" in problem
+    # A version on main whose release didn't publish isn't frozen yet
+    assert (
+        release.check(edited, "1.2.0", released_from=CHANGELOG, untagged="1.0.0") == []
+    )
     # From the command line, against a file.
     main_changelog = tmp_path / "main.md"
     main_changelog.write_text(release.CHANGELOG.read_text(encoding="utf-8"))
     assert release.main(["check", "--released-from", str(main_changelog)]) == 0
+    assert (
+        release.main(
+            ["check", "--released-from", str(main_changelog), "--untagged", "9.9.9"]
+        )
+        == 0
+    )
 
 
 def test_dev_version_sorts_above_the_installed_release():

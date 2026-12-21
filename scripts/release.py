@@ -2,10 +2,12 @@
 """Release helpers for CI (.github/workflows/build.yml) and release pull requests.
 
 python3 scripts/release.py check [--release] [--released-from <changelog>]
+        [--untagged <version>]
     CHANGELOG.md has [Unreleased]; with --release (pull requests into and pushes
     to main), also a dated section for manifest.json's version; with
     --released-from (main's CHANGELOG.md), every section released there is
-    unchanged here.
+    unchanged here, except --untagged's: on main but not yet published (its
+    release failed), so its notes can still change.
 python3 scripts/release.py version
     manifest.json's version.
 python3 scripts/release.py dev-version <last> <tagged>
@@ -76,6 +78,7 @@ def check(
     version: str,
     release: bool = False,
     released_from: str | None = None,
+    untagged: str | None = None,
 ) -> list[str]:
     """Return the problems that should fail CI.
 
@@ -97,7 +100,7 @@ def check(
         # Released notes are frozen: an entry meant for Unreleased that
         # lands under the release below it would otherwise go unnoticed.
         for name, text in sections(released_from).items():
-            if name != "Unreleased" and found.get(name) != text:
+            if name not in ("Unreleased", untagged) and found.get(name) != text:
                 problems.append(
                     f"CHANGELOG.md changes the released [{name}] section: "
                     "new entries go under [Unreleased]"
@@ -179,6 +182,7 @@ def main(argv: list[str]) -> int:
     chk = sub.add_parser("check")
     chk.add_argument("--release", action="store_true")
     chk.add_argument("--released-from", type=Path)
+    chk.add_argument("--untagged")
     sub.add_parser("version")
     dev = sub.add_parser("dev-version")
     dev.add_argument("last")
@@ -199,7 +203,7 @@ def main(argv: list[str]) -> int:
             if args.released_from
             else None
         )
-        problems = check(changelog, version, args.release, released)
+        problems = check(changelog, version, args.release, released, args.untagged)
         for problem in problems:
             print(f"::error file=CHANGELOG.md::{problem}", file=sys.stderr)
         if problems:

@@ -13,15 +13,15 @@
       },
       "reconfigure": {
         "title": "Show the webhook address",
-        "description": "Shows this dongle's webhook address again, and switches it to Home Assistant Link (Home Assistant Cloud)'s address if you've subscribed since it was added."
+        "description": "Shows this dongle's webhook address and firmware key again, and switches the address to Home Assistant Link (Home Assistant Cloud)'s if you've subscribed since it was added."
       }
     },
     "create_entry": {
-      "default": "Put this address in ESPHome Device Builder's Secrets under a name of its own (such as `car1_webhook_url`), and set the dongle's `ha_webhook_url` to that secret:\n\n`{webhook_url}`\n\nKeep it private: it's the dongle's only key. You can show it again with Reconfigure."
+      "default": "Put this address in ESPHome Device Builder's Secrets under a name of its own (such as `car1_webhook_url`), and set the dongle's `ha_webhook_url` to that secret:\n\n`{webhook_url}`\n\nFor firmware updates through this integration (ESPHome for Freematics' `uplink-ha-firmware.yaml`), put this firmware key in Secrets too (such as `car1_firmware_key`), and set the dongle's `ha_firmware_key` to it:\n\n`{firmware_key}`\n\nKeep both private: the address is the dongle's only key, and the firmware key keeps its firmware (which holds your Wi-Fi password and other secrets) to the dongle alone. Reconfigure shows them again."
     },
     "abort": {
       "no_https_url": "The dongle needs an HTTPS address it can reach from the internet: subscribe to Home Assistant Link (Home Assistant Cloud), or set an external HTTPS URL under Settings → System → Network.",
-      "webhook_url": "This dongle's webhook address, for the secret its `ha_webhook_url` names in ESPHome Device Builder:\n\n`{webhook_url}`"
+      "webhook_url": "This dongle's webhook address, for the secret its `ha_webhook_url` names in ESPHome Device Builder:\n\n`{webhook_url}`\n\nIts firmware key, for the secret its `ha_firmware_key` names (firmware updates through this integration):\n\n`{firmware_key}`"
     }
   },
   "entity": {
@@ -170,7 +170,7 @@
     "step": {
       "init": {
         "title": "Firmware updates",
-        "description": "Upload a firmware image here, then install it from the dongle's Firmware update entity. The dongle downloads it once it's parked and online, with ESPHome for Freematics' `uplink-ha-firmware.yaml` package; it needs Home Assistant reachable at an external HTTPS address (Home Assistant Link (Home Assistant Cloud)'s remote access counts). An older image rolls the dongle back.\n\nUploaded image: {image}\n\n**Cellular data:** an image is about 1 MB, and each try downloads all of it again. Over a pay-as-you-go SIM that's far more than the dongle uses in weeks, so it's off by default and the dongle waits for Wi-Fi (any network it knows).",
+        "description": "Upload a firmware image here, then install it from the dongle's Firmware update entity. The dongle downloads it once it's parked and online, with ESPHome for Freematics' `uplink-ha-firmware.yaml` package; it needs Home Assistant reachable at an external HTTPS address (Home Assistant Link (Home Assistant Cloud)'s remote access counts). An older image rolls the dongle back.\n\n**Firmware key:** `{firmware_key}`\n\nThe dongle proves it has this key before it gets the image (which holds your Wi-Fi password and other secrets): put it in ESPHome Device Builder's Secrets (such as `car1_firmware_key`), set the dongle's `ha_firmware_key` to it, and install once from Device Builder.\n\nUploaded image: {image}\n\n**Cellular data:** an image is about 1 MB, and each try downloads all of it again. Over a pay-as-you-go SIM that's far more than the dongle uses in weeks, so it's off by default and the dongle waits for Wi-Fi (any network it knows).",
         "data": {
           "firmware": "Firmware image",
           "update_over_cellular": "Allow updates over cellular",

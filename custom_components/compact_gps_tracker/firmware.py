@@ -3,13 +3,15 @@ admin uploads the image (Device Builder's "OTA format" download) in the
 options; it's kept deflated in the dongle's folder (about two thirds of its
 size, so less cellular data) and served at a link with a random key. While an
 install waits, each answer to the dongle carries a letter; once it can
-download, the dongle asks for the link, which goes only to it. The link
+download, the dongle asks for the link, proving it has its firmware key, so
+the link goes only to it, not to whoever has the webhook URL. The link
 isn't Home Assistant Link's webhook relay, which can't carry a binary
 download, but Home Assistant's own external address."""
 
 from __future__ import annotations
 
 import hashlib
+import hmac
 import logging
 import re
 import secrets
@@ -24,7 +26,7 @@ from homeassistant.helpers.http import KEY_HASS, HomeAssistantView
 from homeassistant.helpers.network import NoURLAvailableError, get_url
 from homeassistant.helpers.storage import Store
 
-from .const import DOMAIN
+from .const import DOMAIN, OFFER_WINDOW
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -124,6 +126,13 @@ def read_image(data: bytes) -> tuple[str, str, str, str]:
     return image_id, project, built, version
 
 
+def offer_proof(key: str, when: int) -> str:
+    """The proof a request for the link carries: HMAC-SHA256 of "?F <time>"
+    with the dongle's firmware key (hex), as 64 hex digits."""
+    message = f"?F {when}".encode()
+    return hmac.new(bytes.fromhex(key), message, hashlib.sha256).hexdigest()
+
+
 class FirmwareStore:
     """One dongle's uploaded image."""
 
@@ -136,6 +145,8 @@ class FirmwareStore:
         )
         self.image: Image | None = None
         self._warned: str | None = None  # why the image couldn't be offered, last time
+        self._offer_time = 0  # the newest request for the link taken (Unix s)
+        self._refused = False  # a request was refused since the last taken: warned
 
     @property
     def path(self) -> Path:
@@ -194,6 +205,35 @@ class FirmwareStore:
     def _forget_key(self) -> None:
         if self.image is not None:
             self._hass.data.get(DATA_KEYS, {}).pop(self.image.key, None)
+
+    def check_request(self, request: bytes, key: str, now: int, name: str) -> bool:
+        """Whether a request for the link ("?F <time> <proof>") proves the
+        firmware key, within OFFER_WINDOW of now and newer than the last one
+        taken. A refusal is logged once until a request is taken again."""
+        parts = request.split(b" ")
+        when = int(parts[1]) if len(parts) == 3 and parts[1].isdigit() else None
+        if (
+            when is not None
+            and parts[0] == b"?F"
+            and abs(now - when) <= OFFER_WINDOW
+            and when > self._offer_time
+            and hmac.compare_digest(parts[2], offer_proof(key, when).encode())
+        ):
+            self._offer_time = when
+            self._refused = False
+            return True
+        if not self._refused:
+            _LOGGER.warning(
+                "%s asked for its firmware update without its firmware key: set "
+                "the dongle's ha_firmware_key to the key in this integration's "
+                "options, and check its clock (a request is good for %d minutes). "
+                "A dongle built before the key existed needs one build from "
+                "Device Builder first",
+                name,
+                OFFER_WINDOW // 60,
+            )
+            self._refused = True
+        return False
 
     def url(self) -> str:
         """The image's link: Home Assistant's external HTTPS address (Home

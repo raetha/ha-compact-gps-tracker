@@ -3,7 +3,10 @@ that sends the compact format) reporting through a webhook."""
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
+import secrets
 
 from aiohttp import web
 from homeassistant.components import webhook
@@ -12,10 +15,18 @@ from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import config_entry_flow
 from homeassistant.helpers.network import NoURLAvailableError, get_url
+from homeassistant.util import dt as dt_util
 
 from . import firmware
 from .compact import CompactError, LogChunk, decode_body
-from .const import CONF_WEBHOOK_ID, DOMAIN, LOCAL_REQUEST, MAX_BODY, OFFER_REQUEST
+from .const import (
+    CONF_FIRMWARE_KEY,
+    CONF_WEBHOOK_ID,
+    DOMAIN,
+    LOCAL_REQUEST,
+    MAX_BODY,
+    OFFER_PREFIX,
+)
 from .device import CompactGpsDevice
 from .firmware import FirmwareStore
 from .logs import LogStore, async_register_view
@@ -44,6 +55,11 @@ def _answer(device: CompactGpsDevice, status: int = 200) -> web.Response:
 
 async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -> bool:
     """Set up a dongle: restore its state and listen on its webhook."""
+    if CONF_FIRMWARE_KEY not in entry.data:
+        # Added before the key existed: one now, shown in the options
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_FIRMWARE_KEY: secrets.token_hex(16)}
+        )
     device = CompactGpsDevice(hass, entry.entry_id, entry.title)
     await device.async_load()
     updates = FirmwareStore(hass, entry.entry_id)
@@ -72,8 +88,17 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
             body += part
             if len(body) > MAX_BODY:
                 return web.Response(status=413)
-        if body == OFFER_REQUEST:
-            # The dongle is ready to download its firmware update: its link
+        if body[: len(OFFER_PREFIX)] == OFFER_PREFIX:
+            # The dongle is ready to download its firmware update: its link,
+            # once it proves it has the firmware key
+            try:
+                request_text = base64.b64decode(body, validate=True)
+            except binascii.Error, ValueError:
+                return web.Response(status=400)
+            now = int(dt_util.utcnow().timestamp())
+            key = entry.data[CONF_FIRMWARE_KEY]
+            if not updates.check_request(request_text, key, now, entry.title):
+                return web.Response(status=403)
             if offer := device.async_offer():
                 return web.Response(status=200, text=offer)
             return web.Response(status=404)

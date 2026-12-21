@@ -64,17 +64,24 @@ jobs:
           python-version: "3.14"
 
       # On dev the version is the expected next one, undated until the release pull request;
-      # into and on main it must have its dated section. Released sections must match main's.
+      # into and on main it must have its dated section. Released sections must match main's,
+      # except main's own version while it has no tag (its release didn't publish).
       - name: Check the changelog
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
           git fetch --quiet --depth=1 origin main
           git show FETCH_HEAD:CHANGELOG.md > "$RUNNER_TEMP/main-changelog.md"
+          main_version=$(git show FETCH_HEAD:custom_components/compact_gps_tracker/manifest.json |
+            python3 -c 'import json, sys; print(json.load(sys.stdin)["version"])')
+          untagged=()
+          if [ -z "$(git ls-remote --tags origin "refs/tags/$main_version" "refs/tags/v$main_version")" ]; then
+            untagged=(--untagged "$main_version")
+          fi
           if [ "$BASE_REF" = main ] || [ "$GITHUB_REF" = refs/heads/main ]; then
-            python3 scripts/release.py check --release --released-from "$RUNNER_TEMP/main-changelog.md"
+            python3 scripts/release.py check --release --released-from "$RUNNER_TEMP/main-changelog.md" "${untagged[@]}"
           else
-            python3 scripts/release.py check --released-from "$RUNNER_TEMP/main-changelog.md"
+            python3 scripts/release.py check --released-from "$RUNNER_TEMP/main-changelog.md" "${untagged[@]}"
           fi
 
       # One line per paragraph or list item, so renderers wrap them (scripts/markdown.py).

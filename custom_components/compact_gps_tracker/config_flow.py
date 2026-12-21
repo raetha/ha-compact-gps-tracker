@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 from typing import Any, override
 
 import voluptuous as vol
@@ -21,6 +22,7 @@ from homeassistant.helpers.selector import FileSelector, FileSelectorConfig
 from .const import (
     CONF_CLOUDHOOK,
     CONF_FIRMWARE,
+    CONF_FIRMWARE_KEY,
     CONF_REMOVE_FIRMWARE,
     CONF_UPDATE_OVER_CELLULAR,
     CONF_WEBHOOK_ID,
@@ -94,10 +96,15 @@ class CompactGpsConfigFlow(ConfigFlow, domain=DOMAIN):
         if found is None:
             return self.async_abort(reason="no_https_url")
         url, cloudhook = found
+        key = secrets.token_hex(16)
         return self.async_create_entry(
             title=user_input[CONF_NAME],
-            data={CONF_WEBHOOK_ID: webhook_id, CONF_CLOUDHOOK: cloudhook},
-            description_placeholders={"webhook_url": url},
+            data={
+                CONF_WEBHOOK_ID: webhook_id,
+                CONF_CLOUDHOOK: cloudhook,
+                CONF_FIRMWARE_KEY: key,
+            },
+            description_placeholders={"webhook_url": url, "firmware_key": key},
         )
 
     async def async_step_reconfigure(
@@ -115,7 +122,11 @@ class CompactGpsConfigFlow(ConfigFlow, domain=DOMAIN):
             entry, data={**entry.data, CONF_CLOUDHOOK: cloudhook}
         )
         return self.async_abort(
-            reason="webhook_url", description_placeholders={"webhook_url": url}
+            reason="webhook_url",
+            description_placeholders={
+                "webhook_url": url,
+                "firmware_key": entry.data[CONF_FIRMWARE_KEY],
+            },
         )
 
 
@@ -172,5 +183,6 @@ class CompactGpsOptionsFlow(OptionsFlow):
             errors=errors,
             description_placeholders={
                 "image": updates.image.label if updates.image else "-",
+                "firmware_key": self.config_entry.data[CONF_FIRMWARE_KEY],
             },
         )

@@ -13,6 +13,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.compact_gps_tracker.const import (
     CONF_CLOUDHOOK,
+    CONF_FIRMWARE_KEY,
     CONF_WEBHOOK_ID,
     DOMAIN,
 )
@@ -49,8 +50,11 @@ async def test_add_with_the_external_address(hass: HomeAssistant) -> None:
     assert result["title"] == "Volvo"
     webhook_id = result["data"][CONF_WEBHOOK_ID]
     assert result["data"][CONF_CLOUDHOOK] is False
+    key = result["data"][CONF_FIRMWARE_KEY]
+    assert len(bytes.fromhex(key)) == 16
     assert result["description_placeholders"] == {
-        "webhook_url": f"{EXTERNAL}/api/webhook/{webhook_id}"
+        "webhook_url": f"{EXTERNAL}/api/webhook/{webhook_id}",
+        "firmware_key": key,
     }
 
 
@@ -63,7 +67,8 @@ async def test_add_with_home_assistant_cloud(hass: HomeAssistant, cloud) -> None
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_CLOUDHOOK] is True
     assert result["description_placeholders"] == {
-        "webhook_url": "https://hooks.nabu.casa/abc"
+        "webhook_url": "https://hooks.nabu.casa/abc",
+        "firmware_key": result["data"][CONF_FIRMWARE_KEY],
     }
 
 
@@ -102,7 +107,8 @@ async def test_reconfigure_shows_the_address_again(
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "webhook_url"
     assert result["description_placeholders"] == {
-        "webhook_url": f"{EXTERNAL}/api/webhook/{entry.data[CONF_WEBHOOK_ID]}"
+        "webhook_url": f"{EXTERNAL}/api/webhook/{entry.data[CONF_WEBHOOK_ID]}",
+        "firmware_key": entry.data[CONF_FIRMWARE_KEY],
     }
 
 
