@@ -6,7 +6,7 @@
 
 # Compact GPS Tracker for Home Assistant
 
-A Home Assistant integration for GPS trackers that report in a compact, low-data format through a webhook: built for Freematics ONE+ OBD dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics), and open to any device with a GPS and a network connection that sends the same batches (its `compact_gps_uplink` component, or the format in `custom_components/compact_gps_tracker/compact.py`). Each tracker (called the dongle below) posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
+A Home Assistant integration for GPS trackers that report in a compact, low-data format through a webhook: built for Freematics ONE+ OBD dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics), and open to any device with a GPS and a network connection that sends the same batches (its `compact_gps_uplink` component, or your own sender: [docs/protocol.md](docs/protocol.md)). Each tracker (called the dongle below) posts compact batches of its positions and trips to a Home Assistant webhook, and the integration turns them into:
 
 - a device tracker, with an accuracy estimated from the satellite fix;
 - speed, heading, altitude, battery voltage and temperature sensors, and satellites, HDOP, cellular signal, cellular data and last report as diagnostics;
@@ -28,7 +28,7 @@ What it's for: seeing where each car is and whether it's on the road, being told
 
 ## Supported devices
 
-Freematics ONE+ dongles (tested on the Model B) running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) with its Home Assistant webhook uplink (`packages/uplink-ha-webhook.yaml`, the `compact_gps_uplink` component). Other hardware can use that component, or send the compact batches itself. The stock Freematics firmware and other trackers aren't supported: they don't send this integration's batches.
+Freematics ONE+ dongles (tested on the Model B) running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics) with its Home Assistant webhook uplink (`packages/uplink-ha-webhook.yaml`, the `compact_gps_uplink` component). Other hardware can use that component (any ESP32 with a GPS and a network), or send the compact batches itself: [docs/protocol.md](docs/protocol.md) describes the format, the webhook and its answers, with a worked example, and [scripts/compact_sender.py](scripts/compact_sender.py) is a short reference sender in Python, also a way to try the integration without a device. The stock Freematics firmware and other trackers aren't supported: they don't send this integration's batches.
 
 <!-- ha-marketplace:exclude-start -->
 

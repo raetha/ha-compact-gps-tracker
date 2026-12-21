@@ -7,6 +7,7 @@
 | `custom_components/compact_gps_tracker/` | The integration: `compact.py` (the batch format), `device.py` (one dongle's state, restored across restarts), `config_flow.py` (name a dongle, get its webhook address), the entity platforms |
 | `tests/` | pytest with Home Assistant's test harness (100% line coverage); `tests/encode.py` builds test batches |
 | `custom_components/compact_gps_tracker/quality_scale.yaml`, `scripts/check_quality_scale.py` | The quality scale assessment and its check (`docs/quality-scale.md`) |
+| `docs/protocol.md`, `scripts/compact_sender.py` | The format and webhook for other senders, and a reference sender in Python; `tests/test_protocol.py` checks both against the decoder |
 | `scripts/release.py` | Changelog checks, test-build versions, release notes and the release zip, for CI |
 
 ## How a batch flows

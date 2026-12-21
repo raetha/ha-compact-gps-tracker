@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- For anyone building their own tracker: [docs/protocol.md](https://github.com/raetha/ha-compact-gps-tracker/blob/main/docs/protocol.md) describes the compact batches, the webhook and its answers, with a worked example, and [scripts/compact_sender.py](https://github.com/raetha/ha-compact-gps-tracker/blob/main/scripts/compact_sender.py) is a reference sender in Python.
+
 ### Internal
 
 - Tests pin habluetooth 9.0.0 until Home Assistant's test harness works with 10.x, and the hassfest check runs on Home Assistant's latest actions.
