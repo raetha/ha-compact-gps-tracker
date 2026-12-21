@@ -1,12 +1,34 @@
 {
   "domain": "compact_gps_tracker",
   "name": "Compact GPS Tracker",
-  "codeowners": ["@raetha"],
-  "config_flow": false,
+  "after_dependencies": [
+    "cloud"
+  ],
+  "categories": [
+    "presence_location.trackers",
+    "vehicles_transport.cars_evs"
+  ],
+  "codeowners": [
+    "@raetha"
+  ],
+  "config_flow": true,
+  "connectivity": [
+    "cloud"
+  ],
+  "dependencies": [
+    "file_upload",
+    "http",
+    "persistent_notification",
+    "webhook"
+  ],
   "documentation": "https://github.com/raetha/ha-compact-gps-tracker",
   "integration_type": "device",
   "iot_class": "cloud_push",
   "issue_tracker": "https://github.com/raetha/ha-compact-gps-tracker/issues",
+  "loggers": [
+    "custom_components.compact_gps_tracker"
+  ],
+  "quality_scale": "platinum",
   "requirements": [],
   "version": "0.1.0"
 }
