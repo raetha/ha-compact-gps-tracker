@@ -91,6 +91,8 @@ A dongle with ESPHome for Freematics' `uplink-ha-firmware.yaml` (installed once 
 
 The dongle downloads from Home Assistant's external HTTPS address (Settings → System → Network, or Home Assistant Link's remote access), or at home from its local address, at a link with a random key that only the dongle gets, and only once it's ready to download. Home Assistant Link's webhook relay can't carry the download.
 
+**Security:** an ESPHome image holds what went into its build: the Wi-Fi password, the API and OTA keys, the webhook URL. Home Assistant's external address alone doesn't reach it: the link's key is 32 random hex digits, given only in answer to a request posted to the dongle's webhook, only while an install waits, and the image and its link are deleted once the dongle runs it (or the image is removed). So the webhook URL is what guards it: anyone who has it could post to it, and while an update waits, fetch the image. Keep the URL in ESPHome's secrets and out of anything you share (the integration never logs it, and diagnostics redact it), and remove an image you no longer mean to install.
+
 **Cellular data:** an image is about 1.2 MB, which Home Assistant serves deflated (about 0.8 MB to download), and a download cut short starts over. By default the dongle waits for Wi-Fi, any network it knows; Allow updates over cellular in the options lets it download over cellular too, with a usable signal, which on a pay-as-you-go SIM costs more than weeks of tracking.
 
 ## Known limitations

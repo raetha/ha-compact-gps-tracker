@@ -138,6 +138,10 @@ These go beyond tracking. The ESPHome firmware uses them; a new sender can leave
 - **Log upload:** after an `L`, the device posts its log in chunks: base64 of byte `2`, a file byte (0 the current file, 1 the one before; `0x80` set when it starts over rather than resumes), the offset (uint32), the file's size (uint32), then the data. Start at file 1, offset 0, then file 0. `200` takes a chunk; `409` with `@<file>,<offset>` says where to go on (a chunk out of step, or an upload resumed after sleep); `400` refuses it. The user gets a notification with a download link when it's complete.
 - **Firmware updates (`?F`):** for ESPHome images (extra 18). A body of base64 `?F` gets `<md5> <size> <url>`: the image's MD5, size and a download link. The device downloads, checks and installs it, then reports the new image's ID.
 
+## Security
+
+The webhook ID is a device's only credential: whoever has the URL can post records as the device, collect its requests and, while a firmware update waits, the image's link (an ESPHome image holds the secrets it was built with). A sender keeps the URL as secret as its network passwords: out of logs, error messages and anything posted for support. The integration never logs it, redacts it from diagnostics, and serves an image only at a link with a 128-bit random key, given only through the webhook while an install waits, until the device runs it.
+
 ## Compatibility
 
 The version byte changes only for a change an older reader would misread. Within version 1, new kinds of information arrive as new extras, which older integrations skip. The integration keeps reading every version a released device sends.
