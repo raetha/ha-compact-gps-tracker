@@ -23,7 +23,7 @@ A review the owner asked for of what went into 0.1.0 after the 12-17 review (#7)
 
 - **Checked and fine:** the proof is compared in constant time (`hmac.compare_digest`) after the request's shape, time window (5 minutes) and order are checked; anything else is refused with 403 *before* whether an install waits is looked at, so a request without the key learns nothing (not even 404); a refusal is logged once until one is taken, never with the key or the request; the key is 128 random bits (`secrets.token_hex(16)`), made at setup for an entry from before, shown only to admins (setup, Reconfigure, the options, as the webhook URL is), redacted from diagnostics, and kept in the entry's data like the webhook ID (so in Home Assistant's backups as that is); a request that isn't base64 gets 400. Tests cover each refusal, the once-only rule, the warning and the migration, at 100% coverage. The protocol doc's example and the reference sender are checked against the decoder byte for byte.
 - **Accepted:** the newest request taken is kept in memory, so for 5 minutes after Home Assistant restarts a proof already used could be used again; that needs the request itself, which only travels inside TLS to Home Assistant (or Home Assistant Link). `?H`, the local address, stays without the key: it's Home Assistant's address on the home network and the same webhook ID.
-- **Known:** a dongle on ESPHome for Freematics 0.1.0 can't take updates through 0.1.0 (it gets 403) until it runs 0.1.1 with its key.
+- **Known:** a dongle on ESPHome for Freematics 0.1.0 can't take updates through 0.1.0 (it gets 403) until it runs the 0.1.0 release with its key (re-released 12-21; the first 0.1.0 predates the key).
 
 ## 2026-12-17: final review before 0.1.0 (second)
 
