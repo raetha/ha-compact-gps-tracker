@@ -96,6 +96,9 @@ def batch(records: list[dict], sequence: int = 1) -> bytes:
             if key in r:
                 extras += bytes([tag, r[key]])
                 count += 1
+        if "outside" in r:
+            extras += bytes([0x18, r["outside"] & 0xFF])
+            count += 1
         if "odometer" in r:
             extras += bytes([0x8C]) + r["odometer"].to_bytes(4, "little")
             count += 1
