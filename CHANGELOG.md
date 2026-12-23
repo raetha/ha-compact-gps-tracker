@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- An Outside temperature sensor, from the car's own reading at the end of each trip, for dongles that read the car's values (ESPHome for Freematics 0.2.0 or later) in cars that report it.
+
 ### Internal
 
 - README: a Downloads badge (the release zip's downloads), after Installs.

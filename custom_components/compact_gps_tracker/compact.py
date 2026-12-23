@@ -19,6 +19,7 @@ TRIP_DISTANCE, TRIP_MAX_SPEED, MAC = 7, 8, 9
 FUEL_LEVEL, EV_BATTERY, ODOMETER, CHECK_ENGINE, FAULT_COUNT = 10, 11, 12, 13, 14
 VIN, FAULT_CODES, PENDING_CODES = 15, 16, 17
 CRASH_SPEED, ROLLOVER = 19, 20
+OUTSIDE = 24
 
 
 LOG_CHUNK = 2  # a log chunk's first byte (a batch's is its version)
@@ -71,6 +72,7 @@ class Record:
     fuel_level: int | None = None  # %
     ev_battery: int | None = None  # hybrid or EV battery, %
     odometer_m: int | None = None
+    outside_temperature: int | None = None  # deg C
     check_engine: bool | None = None
     fault_count: int | None = None  # stored fault codes
     fault_codes: str | None = None  # space-separated, with a count above 0
@@ -145,6 +147,8 @@ def _extras(data: bytes, pos: int, rec: Record) -> int:
                 rec.ev_battery = value[0]
             case 12 if size == 4:
                 rec.odometer_m = int.from_bytes(value, "little")
+            case 24 if size == 1:
+                rec.outside_temperature = int.from_bytes(value, "little", signed=True)
             case 13 if size == 1:
                 rec.check_engine = value[0] != 0
             case 14 if size == 1:

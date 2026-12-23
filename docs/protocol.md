@@ -92,6 +92,7 @@ An extra is a tag byte, then its value. The tag's low 6 bits are the extra's id;
 | 20 | 1 | Rollover, 1 | fires a rollover event |
 | 21 | 4 | Cellular data used since power-on, bytes | |
 | 22 | text | Permanent fault codes, space-separated | like 17 |
+| 24 | 1, signed | Outside temperature, °C | the vehicle's, on a trip stop (23 is reserved) |
 
 Ids up to 63 fit; ask (an issue in this repository) before using a new one, so two senders never give it different meanings.
 

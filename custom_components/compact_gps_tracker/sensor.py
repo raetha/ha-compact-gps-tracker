@@ -202,6 +202,14 @@ VEHICLE_SENSORS: tuple[CompactGpsSensorDescription, ...] = (
         suggested_display_precision=0,
         value=lambda d: d.vehicle.odometer_km if d.vehicle else None,
     ),
+    CompactGpsSensorDescription(
+        key="outside_temperature",
+        translation_key="outside_temperature",
+        device_class=SensorDeviceClass.TEMPERATURE,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        state_class=SensorStateClass.MEASUREMENT,
+        value=lambda d: d.vehicle.outside_temperature if d.vehicle else None,
+    ),
     # One sensor for automations: every code the car reported, from any list.
     CompactGpsSensorDescription(
         key="all_fault_count",
