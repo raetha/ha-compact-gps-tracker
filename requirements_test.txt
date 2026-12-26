@@ -16,7 +16,7 @@ pytest-homeassistant-custom-component==0.13.375
 # PHCC 0.13.375's Bluetooth fixture patches habluetooth.util.recover_adapter,
 # which habluetooth 10.0 removed (every test failed at setup, 2026-12-21):
 # drop this pin once a PHCC release copes with 10.x
-habluetooth==9.0.0
+habluetooth==10.0.1
 ruff==0.17.8
 # The mypy release Home Assistant core itself pins (its requirements_test.txt);
 # settings in mypy.ini. Keep both in step with core.
