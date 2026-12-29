@@ -1,4 +1,4 @@
-"""Shared fixtures for the Freematics integration's tests."""
+"""Shared fixtures for the integration's tests."""
 
 from __future__ import annotations
 

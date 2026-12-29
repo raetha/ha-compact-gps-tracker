@@ -40,7 +40,7 @@ grep -q '^## \[Unreleased\]' "$CHANGELOG" || fail "no '## [Unreleased]' section 
 if grep -qF "## [$VERSION]" "$CHANGELOG"; then
   fail "$CHANGELOG already has a [$VERSION] section — already bumped?"
 fi
-PREV_TAG=$(grep -oE '^\[Unreleased\]: .*/compare/v?[0-9]+\.[0-9]+\.[0-9]+\.\.\.HEAD' "$CHANGELOG" \
+PREV_TAG=$(grep -oE '^\[Unreleased\]: .*/compare/v?[0-9]+\.[0-9]+\.[0-9]+\.\.\.(dev|HEAD)' "$CHANGELOG" \
   | grep -oE 'v?[0-9]+\.[0-9]+\.[0-9]+' | tail -1 || true)
 [ -n "$PREV_TAG" ] || fail "could not read the previous tag from the [Unreleased] compare link"
 
@@ -65,7 +65,7 @@ awk -v ver="$VERSION" -v date="$DATE" -v prev="$PREV_TAG" -v repo="$REPO_URL" '
     print; print ""; print "## [" ver "] - " date; heading = 1; next
   }
   /^\[Unreleased\]: / && !links {
-    print "[Unreleased]: " repo "/compare/" ver "...HEAD"
+    print "[Unreleased]: " repo "/compare/" ver "...dev"
     print "[" ver "]: " repo "/compare/" prev "..." ver
     links = 1; next
   }

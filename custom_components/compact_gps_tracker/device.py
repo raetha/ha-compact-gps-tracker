@@ -392,7 +392,8 @@ class CompactGpsDevice:
     @callback
     def async_offer(self) -> str | None:
         """The answer to the dongle's request for the firmware offer, once it's
-        ready to download: the letter, then "<md5> <url>" on a second line.
+        ready to download: the letter, then "<md5> <size> <url>" on a
+        second line.
         None when no install waits, or the image can't be offered. Asked for
         only then, so a request waiting days for Wi-Fi costs each answer one
         letter, not the link."""
