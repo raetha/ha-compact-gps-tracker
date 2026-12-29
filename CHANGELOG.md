@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - An Outside temperature sensor, from the car's own reading at the end of each trip, for dongles that read the car's values (ESPHome for Freematics 0.2.0 or later) in cars that report it.
@@ -46,5 +48,6 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - Tests pin habluetooth 9.0.0 until Home Assistant's test harness works with 10.x, and the hassfest check runs on Home Assistant's latest actions.
 - The changelog check leaves a version's notes open while it's on `main` without a tag (its release didn't publish).
 
-[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...dev
+[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.0...dev
+[0.2.0]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/raetha/ha-compact-gps-tracker/releases/tag/0.1.0
