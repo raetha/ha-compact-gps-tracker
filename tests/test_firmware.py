@@ -7,11 +7,13 @@ import base64
 import hashlib
 import itertools
 import logging
+import threading
 import time
 import zlib
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
 
@@ -275,6 +277,30 @@ async def test_an_update_from_upload_to_install(
     assert not path.exists()
     assert loaded.runtime_data.updates.image is None
     assert (await client.get(link.removeprefix(EXTERNAL))).status == 404
+
+
+async def test_an_upload_is_handled_off_the_event_loop(
+    hass: HomeAssistant, loaded: MockConfigEntry, tmp_path: Path
+) -> None:
+    """Searching, hashing and deflating up to 7 MB would stall Home Assistant."""
+    threads: dict[str, int] = {}
+
+    def spy(name: str, real: Any) -> Any:
+        def call(data: bytes) -> Any:
+            threads[name] = threading.get_ident()
+            return real(data)
+
+        return call
+
+    with (
+        patch.object(firmware, "read_image", spy("read", firmware.read_image)),
+        patch.object(firmware, "deflate", spy("deflate", firmware.deflate)),
+        patch.object(firmware, "hashlib", SimpleNamespace(md5=spy("md5", hashlib.md5))),
+    ):
+        result = await upload(hass, loaded, tmp_path, image())
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert threads.keys() == {"read", "deflate", "md5"}
+    assert threading.get_ident() not in threads.values()
 
 
 async def test_an_image_already_running_is_deleted(

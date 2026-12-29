@@ -11,3 +11,8 @@ updates:
     target-branch: "dev"
     schedule:
       interval: "weekly"
+    ignore:
+      # Until a pytest-homeassistant-custom-component release works with it
+      # (requirements_test.txt)
+      - dependency-name: "habluetooth"
+        versions: [">=10"]

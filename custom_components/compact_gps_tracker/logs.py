@@ -74,13 +74,14 @@ class LogStore:
         self._unsub_dismiss = persistent_notification.async_register_callback(
             self._hass, self._notifications_changed
         )
-        arrived = await self._hass.async_add_executor_job(self._tidy)
-        if arrived is None:
+        kept = await self._hass.async_add_executor_job(self._tidy)
+        if kept is None:
             return
+        arrived, names = kept
         if dt_util.utcnow() >= arrived + KEPT_FOR:
             await self._async_delete()
         else:
-            await self._async_announce(arrived)
+            await self._async_announce(arrived, names)
 
     @callback
     def async_stop(self) -> None:
@@ -125,18 +126,22 @@ class LogStore:
             True,  # ignore_errors
         )
 
-    def _tidy(self) -> datetime | None:
-        """Drop unfinished uploads; when the kept log arrived (None: none)."""
+    def _tidy(self) -> tuple[datetime, list[str]] | None:
+        """Drop unfinished uploads; when the kept log arrived and its files'
+        names (None: none is kept)."""
         if not self.folder.is_dir():
             return None
         for part in self.folder.glob("*.part"):
             part.unlink()
-        times = [
-            (self.folder / name).stat().st_mtime
-            for name in LOG_FILES
-            if (self.folder / name).is_file()
-        ]
-        return dt_util.utc_from_timestamp(max(times)) if times else None
+        names = self._kept()
+        if not names:
+            return None
+        arrived = max((self.folder / name).stat().st_mtime for name in names)
+        return dt_util.utc_from_timestamp(arrived), names
+
+    def _kept(self) -> list[str]:
+        """The names of the files kept."""
+        return [name for name in LOG_FILES if (self.folder / name).is_file()]
 
     async def async_chunk(self, chunk: LogChunk) -> tuple[int, str]:
         """Take a chunk; returns the HTTP status for the dongle and, with 409,
@@ -211,10 +216,10 @@ class LogStore:
             return 200, ""
         self._file = None
         stats["finished"] = dt_util.utcnow().isoformat()
-        await self._hass.async_add_executor_job(self._finish)
+        names = await self._hass.async_add_executor_job(self._finish)
         self._device.async_set_request(REQUEST_UPLOAD_LOG, False)
         _LOGGER.info("%s uploaded its log", self._name)
-        await self._async_announce(dt_util.utcnow())
+        await self._async_announce(dt_util.utcnow(), names)
         return 200, ""
 
     def _refuse(self, status: int, why: str) -> int:
@@ -230,8 +235,9 @@ class LogStore:
         with part.open("wb" if new else "ab") as f:
             f.write(data)
 
-    def _finish(self) -> None:
-        """The upload's files replace the kept ones; an empty one isn't kept."""
+    def _finish(self) -> list[str]:
+        """The upload's files replace the kept ones; an empty one isn't kept.
+        Returns the names of the files kept."""
         for name in LOG_FILES:
             path = self.folder / name
             part = _part(path)
@@ -240,11 +246,13 @@ class LogStore:
             else:
                 part.unlink(missing_ok=True)
                 path.unlink(missing_ok=True)
+        return self._kept()
 
-    async def _async_announce(self, arrived: datetime) -> None:
-        """A notification linking the files, until they're deleted, in Home
-        Assistant's language (its text is kept with the exceptions': the one
-        section of an integration's translations free text may go in)."""
+    async def _async_announce(self, arrived: datetime, names: list[str]) -> None:
+        """A notification linking the files kept (names), until they're
+        deleted, in Home Assistant's language (its text is kept with the
+        exceptions': the one section of an integration's translations free text
+        may go in)."""
         texts = await translation.async_get_translations(
             self._hass, self._hass.config.language, "exceptions", {DOMAIN}
         )
@@ -256,7 +264,6 @@ class LogStore:
 
         title = text("log_uploaded_title", name=self._name)
         expires = arrived + KEPT_FOR
-        names = [n for n in LOG_FILES if (self.folder / n).is_file()]
         if not names:
             persistent_notification.async_create(
                 self._hass,
