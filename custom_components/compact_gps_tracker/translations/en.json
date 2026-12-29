@@ -115,6 +115,9 @@
       "odometer": {
         "name": "Odometer"
       },
+      "outside_temperature": {
+        "name": "Outside temperature"
+      },
       "all_fault_count": {
         "name": "Fault codes",
         "state_attributes": {

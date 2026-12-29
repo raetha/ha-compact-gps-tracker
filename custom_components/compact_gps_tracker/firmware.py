@@ -165,6 +165,17 @@ class FirmwareStore:
 
     async def async_set(self, data: bytes) -> Image:
         """Keep a new image (FirmwareError when it isn't one), replacing any."""
+        image = await self._hass.async_add_executor_job(self._keep, data)
+        self._forget_key()
+        self.image = image
+        self._hass.data.setdefault(DATA_KEYS, {})[image.key] = self.path
+        await self._store.async_save(asdict(image))
+        _LOGGER.info("Firmware image %s uploaded (%d bytes)", image.label, image.size)
+        return image
+
+    def _keep(self, data: bytes) -> Image:
+        """Check an image and write it deflated. In the executor, all of it:
+        searching, hashing and deflating megabytes takes a while."""
         image_id, project, built, version = read_image(data)
         image = Image(
             image_id=image_id,
@@ -175,19 +186,11 @@ class FirmwareStore:
             key=secrets.token_hex(16),
             version=version,
         )
-        await self._hass.async_add_executor_job(self._write, deflate(data))
-        self._forget_key()
-        self.image = image
-        self._hass.data.setdefault(DATA_KEYS, {})[image.key] = self.path
-        await self._store.async_save(asdict(image))
-        _LOGGER.info("Firmware image %s uploaded (%d bytes)", image.label, image.size)
-        return image
-
-    def _write(self, data: bytes) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
         part = self.path.with_name(IMAGE_FILE + ".part")
-        part.write_bytes(data)
+        part.write_bytes(deflate(data))
         part.replace(self.path)
+        return image
 
     async def async_remove(self) -> None:
         """Delete the image (the entry was deleted, or the admin removed it)."""

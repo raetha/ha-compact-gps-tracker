@@ -59,7 +59,7 @@ A record without POSITION keeps the device where it was: a heartbeat with no fix
 
 - **Fix:** a position during a trip.
 - **Trip start:** the trip began at this record's time. It fires a trip started event and the moving sensor turns on. Date it when the vehicle really started moving, even if that's before the first fix; it may then have no position.
-- **Trip stop:** the trip ended at this record's time (when the vehicle stopped, not when the stop was decided). It fires a trip stopped event with the trip's totals and the vehicle's values (extras 7, 8 and 10 to 17, 22).
+- **Trip stop:** the trip ended at this record's time (when the vehicle stopped, not when the stop was decided). It fires a trip stopped event with the trip's totals and the vehicle's values (extras 7, 8, 10 to 17, 22 and 24).
 - **Heartbeat:** parked and alive.
 
 A device that has no notion of trips can send only fixes and heartbeats: the tracker and sensors still work, without trip events.
@@ -92,6 +92,7 @@ An extra is a tag byte, then its value. The tag's low 6 bits are the extra's id;
 | 20 | 1 | Rollover, 1 | fires a rollover event |
 | 21 | 4 | Cellular data used since power-on, bytes | |
 | 22 | text | Permanent fault codes, space-separated | like 17 |
+| 24 | 1, signed | Outside temperature, °C | the vehicle's, on a trip stop (23 is reserved) |
 
 Ids up to 63 fit; ask (an issue in this repository) before using a new one, so two senders never give it different meanings.
 

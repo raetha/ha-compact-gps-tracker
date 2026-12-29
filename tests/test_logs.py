@@ -6,9 +6,11 @@ from __future__ import annotations
 import base64
 import html
 import os
+import threading
 import time
 from datetime import timedelta
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 from homeassistant.components import persistent_notification
@@ -119,6 +121,30 @@ async def test_an_upload_lands_and_is_linked(
         "/api/compact_gps_tracker/not-an-entry/esphome.log",
     ):
         assert (await authed.get(bad)).status == 404
+
+
+async def test_files_are_touched_off_the_event_loop(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """An upload, and the kept log linked again after a restart."""
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    files = folder(hass, loaded)
+    threads: list[int] = []
+    real = Path.is_file
+
+    def is_file(self: Path, **kwargs: Any) -> bool:
+        if self.parent == files:
+            threads.append(threading.get_ident())
+        return real(self, **kwargs)
+
+    with patch.object(Path, "is_file", is_file):
+        assert (await upload(client, b"old\n", b"new\n"))[-1] == (200, "")
+        uploaded = len(threads)
+        assert await hass.config_entries.async_reload(loaded.entry_id)
+        await hass.async_block_till_done()
+    assert 0 < uploaded < len(threads)
+    assert threading.get_ident() not in threads
 
 
 async def test_chunks_as_large_as_the_dongle_sends(

@@ -9,13 +9,41 @@ Quality, security and housekeeping reviews. Repeat when the owner asks for a ful
 3. **Security:** sessions can't read code scanning, Dependabot or secret scanning alerts: ask the owner. Run CodeQL locally (the `python-security-and-quality` and `actions-security-and-quality` suites) over a copy of the tracked files. The webhook ID never reaches a log, diagnostics redact it and carry no coordinates, and the webhook answers with an empty 200.
 4. **Checks:** everything in `CLAUDE.md` → "Validate", with 100% coverage.
 5. **The contract with the dongle:** `compact.py` here and `tests/compact.py` in raetha/esphome-freematics differ only in their docstrings.
-6. **Data and load, measured:** the webhook still answers with an empty 200 or a letter per waiting request, nothing added makes the dongle send more or more often, and a batch is handled once without blocking (time it: `COMPACT_GPS_BENCH=1 pytest tests/test_load.py -s`). Any protocol idea is weighed with the dongle's measured costs per batch (esphome-freematics' configurations.md and audits): on LTE the request costs dwarf the records, so the body format pays only where it saves real bytes.
+6. **Data and load, measured:** the webhook still answers with an empty 200 or a letter per waiting request, nothing added makes the dongle send more or more often, and a batch is handled once without blocking (time it: `COMPACT_GPS_BENCH=1 pytest tests/test_load.py -s`). Nothing touches a file, or hashes, searches or compresses a file's content, on the event loop: read every such call (`is_file`, `stat`, `open`, `hashlib`, `zlib`...) back to its caller, since Home Assistant's own checks miss `is_file` and computing. Any protocol idea is weighed with the dongle's measured costs per batch (esphome-freematics' configurations.md and audits): on LTE the request costs dwarf the records, so the body format pays only where it saves real bytes.
 7. **Quality scale:** `python3 scripts/check_quality_scale.py`, then the review in `docs/quality-scale.md`.
 8. **Entity model:** against Home Assistant's current developer guidance (state and attributes, naming, categories); every name through `strings.json`, identical to `translations/en.json`.
 9. **Upstream:** Home Assistant releases since the last review (webhook, cloud, device_tracker, event platform changes), and the tests against the newest beta where the test harness allows it.
 10. **Docs:** README and `docs/development.md` match the code (intervals, entity names, the automation example); the `[Unreleased]` section reads as release notes.
 11. **Leftovers:** compatibility kept for test builds before the first release, settings for rules nobody selected, comments that tell history.
 12. **Record it:** a dated section below, and changelog lines for anything users notice.
+
+## 2026-12-29: final review before 0.2.0
+
+Asked for by the owner to release the fixes the HACS review asked for ([hacs/default#17014](https://github.com/hacs/default/pull/17014#pullrequestreview-6540465955)). The whole integration on `dev`, every step of this checklist and of `repo-review`. Of the dongle's repository only the contract was checked: it isn't being released.
+
+- **HACS review, fixed:** an uploaded firmware image was searched, hashed and deflated on the event loop (`firmware.py`), and a log upload's end looked for its files there (`logs.py`, also when a kept log is linked again after a restart). All of it now runs in the executor, and the files' names are passed on. A test for each fails on the code before. Every other file access and computation in the integration was read back to its caller: none left on the event loop. The earlier reviews missed these, so step 6 above now asks for it.
+- **Pull requests and pins:** Dependabot's habluetooth 10.0.1 (#9) fails every test, as documented in `requirements_test.txt`: held, and `dependabot.yml` ignores 10 and later until pytest-homeassistant-custom-component (0.13.375, still its newest) works with it. ruff 0.17.8, mypy 2.5.0 (core's pin), the actions and hassfest are at their newest.
+- **Security:** CodeQL 2.27.7 (Python and Actions security-and-quality suites): nothing. Workflow permissions, pins and `persist-credentials` as they should be. The new sensor's value is in diagnostics, with nothing private in it. Alerts: ask the owner.
+- **Correctness:** ruff, mypy, the tests at 100% coverage, the markdown, release and quality scale checks. CI on `dev` since 0.1.0 was green.
+- **Tests and tooling, fixed:** `scripts/bump_version.sh` couldn't read the changelog's compare link (it ends in `dev`, the script looked for `HEAD`); it has a test now, on the repository's own changelog. `mypy.ini` named a script that doesn't exist.
+- **The contract with the dongle:** `compact.py` and the dongle's `tests/compact.py` differ only in their docstrings; its encoder sends extra 24 (outside temperature) as this reads it.
+- **Data and load, measured:** 40 records in 14 ms, 2,000 in 41 ms (27 and 72 ms on 12-17, another machine). A 1.2 MB image takes 76 ms to check and compress, one at the 7 MB limit 367 ms, now off the event loop. The answers to the dongle are unchanged.
+- **Quality scale:** all 54 rules covered, Platinum. A comment still named the OBD reading request, which is gone: fixed.
+- **Entity model and translations:** Outside temperature is an entity of its own with a device class, unit and state class, made once a dongle sends vehicle values; `strings.json` and `translations/en.json` are identical.
+- **Upstream:** Home Assistant 2026.12.4 changes nothing this uses since 2026.12.2. Of the developer blog's December posts, none needs a change here.
+- **Docs, fixed:** the development guide named the old class, folder and OBD requests; the protocol page left extra 24 out of a trip stop's list; the contributing page named the old integration; the README linked the dongle's crash detection page on `dev`, now `main`.
+- **Leftovers, refactoring:** nothing found worth doing.
+- **The product as users run it:** the largest image, above. Accessibility: not applicable, no screens of its own beyond Home Assistant's forms. No new logs or diagnostics from a real install were looked at.
+- **repo-workflow:** branches, settings, ruleset, files and the badge row match the skill; no recorded deviations. For the owner: the branches `try/protocol-docs` (released in 0.1.0) and Dependabot's for hassfest (#6, closed) can be deleted.
+- **Version:** 0.2.0 holds: a new sensor, and fixes.
+
+## 2026-12-21: the firmware key, after 0.1.0
+
+A review the owner asked for of what went into 0.1.0 after the 12-17 review (#7): the firmware key, the habluetooth pin, `docs/protocol.md` with `scripts/compact_sender.py` and `tests/test_protocol.py`, and the changelog check's `--untagged`. The dongle's side is reviewed in ESPHome for Freematics' `docs/audits.md`. Not the full checklist.
+
+- **Checked and fine:** the proof is compared in constant time (`hmac.compare_digest`) after the request's shape, time window (5 minutes) and order are checked; anything else is refused with 403 *before* whether an install waits is looked at, so a request without the key learns nothing (not even 404); a refusal is logged once until one is taken, never with the key or the request; the key is 128 random bits (`secrets.token_hex(16)`), made at setup for an entry from before, shown only to admins (setup, Reconfigure, the options, as the webhook URL is), redacted from diagnostics, and kept in the entry's data like the webhook ID (so in Home Assistant's backups as that is); a request that isn't base64 gets 400. Tests cover each refusal, the once-only rule, the warning and the migration, at 100% coverage. The protocol doc's example and the reference sender are checked against the decoder byte for byte.
+- **Accepted:** the newest request taken is kept in memory, so for 5 minutes after Home Assistant restarts a proof already used could be used again; that needs the request itself, which only travels inside TLS to Home Assistant (or Home Assistant Link). `?H`, the local address, stays without the key: it's Home Assistant's address on the home network and the same webhook ID.
+- **Known:** a dongle on ESPHome for Freematics 0.1.0 can't take updates through 0.1.0 (it gets 403) until it runs the 0.1.0 release with its key (re-released 12-21; the first 0.1.0 predates the key).
 
 ## 2026-12-17: final review before 0.1.0 (second)
 

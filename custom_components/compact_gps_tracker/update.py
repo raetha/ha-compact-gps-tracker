@@ -58,7 +58,7 @@ class CompactGpsFirmware(CompactGpsEntity, UpdateEntity):
     @property
     @override
     def installed_version(self) -> str | None:
-        """The running image: its build time when it's the uploaded one, else
+        """The running image: the uploaded one's label when it's that one, else
         the firmware version and the image's ID (the entity exists once the
         dongle has reported it)."""
         running = self.device.image or ""

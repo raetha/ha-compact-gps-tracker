@@ -129,6 +129,7 @@ class Vehicle:
     fuel_level: int | None = None  # %
     ev_battery: int | None = None  # hybrid or EV battery, %
     odometer_km: float | None = None
+    outside_temperature: int | None = None  # deg C
     check_engine: bool | None = None
     fault_count: int | None = None
     fault_codes: list[str] = field(default_factory=list)
@@ -147,7 +148,13 @@ class Vehicle:
     def take(self, record: Record) -> bool:
         """Take a record's values; returns whether it had any."""
         taken = False
-        for name in ("fuel_level", "ev_battery", "check_engine", "vin"):
+        for name in (
+            "fuel_level",
+            "ev_battery",
+            "outside_temperature",
+            "check_engine",
+            "vin",
+        ):
             if (value := getattr(record, name)) is not None:
                 setattr(self, name, value)
                 taken = True

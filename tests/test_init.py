@@ -724,6 +724,7 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
         "fuel": 81,
         "ev_battery": 51,
         "odometer": 101_070_400,
+        "outside": -7,
         "check_engine": False,
         "fault_count": 0,
         "vin": "WP0ZZZ99ZTS392124",
@@ -733,6 +734,7 @@ async def test_vehicle_entities_come_with_the_first_vehicle_value(
     assert hass.states.get("sensor.volvo_fuel_level").state == "81"
     assert hass.states.get("sensor.volvo_high_voltage_battery").state == "51"
     assert float(hass.states.get("sensor.volvo_odometer").state) == 101070.4
+    assert hass.states.get("sensor.volvo_outside_temperature").state == "-7"
     assert hass.states.get("binary_sensor.volvo_check_engine").state == "off"
     faults = hass.states.get("sensor.volvo_obd_fault_codes")
     assert faults.state == "0" and faults.attributes["codes"] == []

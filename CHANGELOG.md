@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- An Outside temperature sensor, from the car's own reading at the end of each trip, for dongles that read the car's values (ESPHome for Freematics 0.2.0 or later) in cars that report it.
+
+### Fixed
+
+- Uploading a firmware image no longer holds up Home Assistant while the image is checked and compressed (a large image on slower hardware could freeze it for a second or more), and neither does the last step of a log upload.
+
+### Internal
+
+- The release script reads the changelog's compare link again, and Dependabot waits with habluetooth 10 until Home Assistant's test harness works with it.
+- The development guide, the contributing page and the quality scale's comments brought up to date with the code.
+- README: a Downloads badge (the release zip's downloads), after Installs.
+
 ## [0.1.0] - 2026-12-20
 
 First release of Compact GPS Tracker: a Home Assistant integration for GPS trackers that report in a compact format through a webhook, made for Freematics ONE+ OBD-II dongles running [ESPHome for Freematics](https://github.com/raetha/esphome-freematics). Each car's dongle posts small batches of records over cellular or Wi-Fi, through Home Assistant Link or your own HTTPS address; the integration turns them into a tracker on the map, trips, and sensors, with nothing polled.
@@ -32,5 +48,6 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - Tests pin habluetooth 9.0.0 until Home Assistant's test harness works with 10.x, and the hassfest check runs on Home Assistant's latest actions.
 - The changelog check leaves a version's notes open while it's on `main` without a tag (its release didn't publish).
 
-[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...dev
+[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.0...dev
+[0.2.0]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/raetha/ha-compact-gps-tracker/releases/tag/0.1.0
