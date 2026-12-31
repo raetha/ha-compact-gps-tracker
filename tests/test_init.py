@@ -16,7 +16,7 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.network import NoURLAvailableError
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_capture_events,
     async_fire_time_changed,
@@ -468,6 +468,44 @@ async def test_next_report_due_follows_what_the_dongle_said(
     await post(hass_client_no_auth, batch([note], sequence=2))
     await hass.async_block_till_done()
     assert due() == dt_util.utc_from_timestamp(T + 60 + (361 + 15) * 60).isoformat()
+
+
+async def test_live_tracking_after_a_batch_of_repeats(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, freezer
+) -> None:
+    """Repeats alone (the dongle missed an answer) keep it on for as long
+    again, then it turns off: it stayed on for good."""
+
+    def live() -> str:
+        return hass.states.get("binary_sensor.volvo_live_tracking").state
+
+    start = dt_util.utcnow()
+    await post(hass_client_no_auth, batch(trip()))
+    freezer.move_to(start + timedelta(minutes=5))
+    await post(hass_client_no_auth, batch(trip(), sequence=2))
+    for minutes, state in ((11, "on"), (14, "on"), (16, "off")):
+        freezer.move_to(start + timedelta(minutes=minutes))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        assert live() == state
+
+
+async def test_records_from_the_future_are_skipped(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth, caplog
+) -> None:
+    """A wrong clock's records, days or centuries ahead, don't hold up the
+    ones after them."""
+    ahead = [
+        {"kind": "heartbeat", "time": T, "battery": 12.5},
+        {"kind": "fix", "time": T + 3 * 86400, "lat": 1.0, "lon": 1.0},
+        {"kind": "fix", "time": T + 2**34, "lat": 1.0, "lon": 1.0},
+    ]
+    assert await post(hass_client_no_auth, batch(ahead)) == 200
+    assert "sent 2 records dated more than a day ahead" in caplog.text
+    device = loaded.runtime_data
+    assert device.last_time == T and device.position is None
+    assert await post(hass_client_no_auth, batch(trip()[1:], sequence=2)) == 200
+    assert device.last_time == T + 10 and device.position is not None
 
 
 async def test_live_tracking_is_on_while_a_trip_streams(

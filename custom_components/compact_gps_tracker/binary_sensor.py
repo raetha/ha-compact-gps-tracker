@@ -113,4 +113,7 @@ class CompactGpsLiveTracking(CompactGpsEntity, BinarySensorEntity):
     @callback
     def _quiet(self, now: datetime) -> None:
         self._unsub_timer = None
+        # A batch of repeats alone tells no listener, but it's a sign of life
+        # too: still on then, until it's quiet for as long again.
+        self._schedule()
         self.async_write_ha_state()

@@ -3,6 +3,7 @@ notification, served behind the login, and deleted a day later."""
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import html
 import os
@@ -17,7 +18,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
-from pytest_homeassistant_custom_component.common import (
+from pytest_homeassistant.common import (
     MockConfigEntry,
     async_fire_time_changed,
 )
@@ -27,6 +28,7 @@ from custom_components.compact_gps_tracker.const import (
     CONF_WEBHOOK_ID,
     DOMAIN,
 )
+from custom_components.compact_gps_tracker.logs import LogStore
 
 from .conftest import WEBHOOK_ID
 from .encode import batch
@@ -236,6 +238,31 @@ async def test_chunks_out_of_turn(
     assert stats["chunks"] == 2
     assert stats["bytes"] == 8
     assert "past its file's size" in stats["last_refusal"]
+
+
+async def test_a_chunk_sent_again_while_it_is_written(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """The dongle gave up waiting and sent the chunk again while a slow disk
+    still wrote the first: it's in the file once."""
+    client = await hass_client_no_auth()
+    await request_upload(hass)
+    write = LogStore._write
+
+    def slow(self: LogStore, part: Path, new: bool, data: bytes) -> None:
+        time.sleep(0.1)
+        write(self, part, new, data)
+
+    with patch.object(LogStore, "_write", slow):
+        assert await post(client, chunk(1, 0, 8, b"abcd")) == (200, "L")
+        again = chunk(1, 4, 8, b"efgh")
+        assert await asyncio.gather(post(client, again), post(client, again)) == [
+            (200, "L"),
+            (409, "@0,0"),
+        ]
+        assert await post(client, chunk(0, 0, 4, b"ijkl")) == (200, "")
+    await hass.async_block_till_done()
+    assert (folder(hass, loaded) / "esphome.log.1").read_bytes() == b"abcdefgh"
 
 
 async def test_through_home_assistant_cloud(

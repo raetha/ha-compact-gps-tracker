@@ -79,7 +79,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
     async def handle_webhook(
         hass: HomeAssistant, webhook_id: str, request: web.Request
     ) -> web.Response:
-        # read(n) returns what has arrived so far: a log chunk (11 KB) can
+        # read(n) returns what has arrived so far: a log chunk (up to 64 KB) can
         # take more than one. One reader: Home Assistant Link's request
         # makes a new one, from the start, each time `content` is read.
         reader = request.content

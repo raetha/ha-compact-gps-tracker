@@ -13,8 +13,12 @@ CONF_CLOUDHOOK: Final = "cloudhook"
 # A dongle's largest batch is about 1.4 KB as base64, a log chunk up to 64 KB
 # (48 KB of log with its header, which the dongle sends, streamed from its
 # card, halving it when this answers 413); anything bigger is neither. Home
-# Assistant Cloud passes larger bodies (tested 2026-12-07).
+# Assistant Link passes larger bodies.
 MAX_BODY: Final = 65536
+
+# A record dated further ahead than this is a wrong clock's, not news: taken,
+# it would make every later record look like a repeat until that day came.
+MAX_AHEAD: Final = 24 * 3600
 
 # HDOP times the error of one satellite range (about 5 m for a consumer
 # receiver): the usual estimate of horizontal accuracy.

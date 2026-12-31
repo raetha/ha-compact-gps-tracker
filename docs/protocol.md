@@ -22,6 +22,7 @@ A tracker records positions and events as they happen, keeps them until delivere
   - A wrong webhook ID gets an empty `200` too: Home Assistant doesn't reveal which webhooks exist. If the device never shows anything new, check the URL.
   - Anything else, or no answer: keep the records and send them again later.
 - **Repeats are safe:** a record no newer than the newest one already taken is dropped as a repeat (a trip's start or stop arriving late is the exception: it still counts). So when an answer is lost, send the same records again.
+- **A record dated more than a day ahead** of Home Assistant's clock is skipped, with a line in Home Assistant's log, and the answer is still `200`: taken, it would make everything after it look like a repeat. Send no records until the device knows the time.
 
 ## A batch
 

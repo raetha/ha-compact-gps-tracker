@@ -7,14 +7,12 @@ from dataclasses import dataclass
 from typing import Any, override
 
 from homeassistant.components.switch import SwitchEntity, SwitchEntityDescription
-from homeassistant.const import EntityCategory, Platform
+from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import CompactGpsConfigEntry
 from .const import (
-    DOMAIN,
     REQUEST_CLEAR_LOG,
     REQUEST_KEEP_AWAKE,
     REQUEST_RESTART,
@@ -67,15 +65,6 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """The requests."""
-    # The OBD requests went: listening (it heard nothing on a car with a
-    # gateway) and the reading request (the dongle reads on every trip anyway).
-    # Their switches go from the registry too.
-    registry = er.async_get(hass)
-    for key in ("vehicle_listen", "vehicle_read"):
-        if entity_id := registry.async_get_entity_id(
-            Platform.SWITCH, DOMAIN, f"{entry.entry_id}_{key}"
-        ):
-            registry.async_remove(entity_id)
     async_add_entities(CompactGpsRequest(entry, desc) for desc in REQUESTS)
 
 

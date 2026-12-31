@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Fixed
+
+- Live tracking could stay on for good when a dongle went quiet mid-trip right after sending some records a second time (it had missed Home Assistant's answer). It turns off after ten quiet minutes again.
+- A record with a date far in the future (a wrong clock) made everything after it look old, so the car seemed to stop reporting. Records dated more than a day ahead are skipped now, with a line in the log.
+- An uploaded log could hold a piece twice when the dongle sent it again while Home Assistant was still writing it.
+
+### Internal
+
+- A full review of the integration, recorded in `docs/audits.md`; the development guide covers branches, releases, CI and testing in full.
+- The tests run with Home Assistant's own `pytest-homeassistant` package, on Home Assistant 2026.12 (2026.10 until now).
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
@@ -48,6 +61,7 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - Tests pin habluetooth 9.0.0 until Home Assistant's test harness works with 10.x, and the hassfest check runs on Home Assistant's latest actions.
 - The changelog check leaves a version's notes open while it's on `main` without a tag (its release didn't publish).
 
-[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.0...dev
+[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.1...dev
+[0.2.1]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/raetha/ha-compact-gps-tracker/releases/tag/0.1.0
