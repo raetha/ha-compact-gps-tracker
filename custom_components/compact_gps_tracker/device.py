@@ -28,6 +28,7 @@ from .const import (
     KNOWN_REQUESTS,
     LIVE_WINDOW,
     MANUFACTURERS,
+    MAX_AHEAD,
     REQUEST_UPDATE,
     REQUEST_UPDATE_WIFI,
     REQUEST_UPLOAD_LOG,
@@ -467,7 +468,12 @@ class CompactGpsDevice:
         vehicle_found = False
         image_found = False
         taken = 0
+        ahead = 0
+        newest = received.timestamp() + MAX_AHEAD
         for record in records:
+            if record.time > newest:
+                ahead += 1
+                continue
             # A trip's start is dated when the car started moving, which can
             # be before a record the dongle sent while its GPS was still
             # finding a fix (a heartbeat on waking): it's still news, once.
@@ -561,6 +567,13 @@ class CompactGpsDevice:
                             crash if event_type == EVENT_IMPACT else {},
                         )
                     )
+        if ahead:
+            _LOGGER.warning(
+                "%s sent %d records dated more than a day ahead: skipped (is its "
+                "clock, or Home Assistant's, wrong?)",
+                self._name,
+                ahead,
+            )
         self.records += taken
         self.last_batch = BatchInfo(
             received=received,

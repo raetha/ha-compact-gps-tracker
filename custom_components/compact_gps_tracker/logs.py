@@ -5,6 +5,7 @@ the notification deletes the files: done with them, and nothing comes back."""
 
 from __future__ import annotations
 
+import asyncio
 import html
 import logging
 import shutil
@@ -59,6 +60,9 @@ class LogStore:
         self._file: int | None = None  # the file whose chunks are expected
         self._received = 0
         self._size1 = 0  # the first file's size, in the upload under way
+        # One chunk at a time: one sent again while the first is still being
+        # written would be written twice.
+        self._taking = asyncio.Lock()
         self._unsub_expire: CALLBACK_TYPE | None = None
         self._unsub_dismiss: CALLBACK_TYPE | None = None
         self._dismissing = False  # our own dismissal, not the user's
@@ -155,6 +159,10 @@ class LogStore:
         size) is under way, the 409 tells it where to go on, so an upload
         survives the dongle sleeping (the current file only grows).
         """
+        async with self._taking:
+            return await self._async_take(chunk)
+
+    async def _async_take(self, chunk: LogChunk) -> tuple[int, str]:
         if REQUEST_UPLOAD_LOG not in self._device.requests:
             # Withdrawn: the answer no longer asks for it, so the dongle stops.
             return 200, ""

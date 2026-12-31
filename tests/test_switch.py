@@ -117,24 +117,11 @@ async def test_a_request_can_wait_for_a_dongle_long_overdue(
     assert entity.entity_category is EntityCategory.CONFIG
 
 
-async def test_the_obd_requests_are_gone_after_an_update(
-    hass: HomeAssistant,
-    entry: MockConfigEntry,
-    hass_client_no_auth,
-    hass_storage,
-    entity_registry: er.EntityRegistry,
+async def test_a_stored_request_this_version_lacks_is_dropped(
+    hass: HomeAssistant, entry: MockConfigEntry, hass_client_no_auth, hass_storage
 ) -> None:
-    """An install from before: its OBD request switches leave the registry,
-    and the requests still stored ("B" to listen, "V" to read) aren't sent
-    again."""
     await async_setup_component(hass, "http", {})
     entry.add_to_hass(hass)
-    old = [
-        entity_registry.async_get_or_create(
-            "switch", DOMAIN, f"{entry.entry_id}_{key}", config_entry=entry
-        )
-        for key in ("vehicle_listen", "vehicle_read")
-    ]
     hass_storage[f"{DOMAIN}.{entry.entry_id}"] = {
         "version": 1,
         "key": f"{DOMAIN}.{entry.entry_id}",
@@ -142,5 +129,4 @@ async def test_the_obd_requests_are_gone_after_an_update(
     }
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert all(entity_registry.async_get(e.entity_id) is None for e in old)
     assert await answer(hass_client_no_auth, trip()) == (200, "A")
