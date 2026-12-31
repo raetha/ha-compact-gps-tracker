@@ -9,7 +9,7 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.compact_gps_tracker.const import (
     CONF_CLOUDHOOK,
@@ -22,10 +22,10 @@ WEBHOOK_ID = "0123456789abcdef"
 FIRMWARE_KEY = "00112233445566778899aabbccddeeff"
 
 
-@pytest.fixture(autouse=True)
-def auto_enable_custom_integrations(enable_custom_integrations):
-    """Load the integration from custom_components/."""
-    return enable_custom_integrations
+@pytest.fixture
+def hass_config_dir(hass_tmp_config_dir: str) -> str:
+    """A fresh configuration folder per test, so uploads don't land in the repository."""
+    return hass_tmp_config_dir
 
 
 @pytest.fixture

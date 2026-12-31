@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Internal
+
+- The tests run with Home Assistant's own `pytest-homeassistant` package, on Home Assistant 2026.12 (2026.10 until now).
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
