@@ -13,7 +13,7 @@ import time
 
 import pytest
 from homeassistant.core import HomeAssistant
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant.common import MockConfigEntry
 
 from .conftest import WEBHOOK_ID
 from .encode import batch
