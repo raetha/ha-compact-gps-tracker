@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
 ### Fixed
 
 - Live tracking could stay on for good when a dongle went quiet mid-trip right after sending some records a second time (it had missed Home Assistant's answer). It turns off after ten quiet minutes again.
@@ -59,6 +61,7 @@ Install it from the Marketplace, add a dongle by name, and give the webhook addr
 - Tests pin habluetooth 9.0.0 until Home Assistant's test harness works with 10.x, and the hassfest check runs on Home Assistant's latest actions.
 - The changelog check leaves a version's notes open while it's on `main` without a tag (its release didn't publish).
 
-[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.0...dev
+[Unreleased]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.1...dev
+[0.2.1]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.2.0...0.2.1
 [0.2.0]: https://github.com/raetha/ha-compact-gps-tracker/compare/0.1.0...0.2.0
 [0.1.0]: https://github.com/raetha/ha-compact-gps-tracker/releases/tag/0.1.0
