@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- A batch that was taken is answered with `202` instead of `200`, which is also what Home Assistant says for a webhook it doesn't know. Every version of ESPHome for Freematics takes either. A sender of your own that accepts only `200` has to accept `202` too ([the protocol](https://github.com/raetha/ha-compact-gps-tracker/blob/main/docs/protocol.md)).
+
+### Fixed
+
+- Reports sent while Home Assistant was starting, before the integration had loaded, were lost: Home Assistant answered as if they had been taken. With ESPHome for Freematics 0.2.0 or later, the dongle now keeps them and sends them again. Nothing to set up, and no extra cellular data.
+
 ## [0.2.1] - 2026-12-31
 
 ### Fixed

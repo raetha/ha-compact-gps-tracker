@@ -36,7 +36,7 @@ async def switch(hass: HomeAssistant, service: str) -> None:
 async def test_the_answer_is_empty_without_a_request(
     hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
 ) -> None:
-    assert await answer(hass_client_no_auth, trip()) == (200, "")
+    assert await answer(hass_client_no_auth, trip()) == (202, "")
     assert hass.states.get(KEEP_AWAKE).state == "off"
 
 
@@ -45,10 +45,10 @@ async def test_keep_awake_goes_with_the_next_answer_once(
 ) -> None:
     await switch(hass, "turn_on")
     assert hass.states.get(KEEP_AWAKE).state == "on"
-    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "A")
+    assert await answer(hass_client_no_auth, trip()[:1]) == (202, "A")
     await hass.async_block_till_done()
     assert hass.states.get(KEEP_AWAKE).state == "off"
-    assert await answer(hass_client_no_auth, trip()[1:]) == (200, "")
+    assert await answer(hass_client_no_auth, trip()[1:]) == (202, "")
 
 
 async def test_clear_log_and_restart_wait_for_the_log(
@@ -65,7 +65,7 @@ async def test_clear_log_and_restart_wait_for_the_log(
         await hass.services.async_call(
             "switch", "turn_on", {ATTR_ENTITY_ID: entity}, blocking=True
         )
-    assert await answer(hass_client_no_auth, trip()[:1]) == (200, "L")
+    assert await answer(hass_client_no_auth, trip()[:1]) == (202, "L")
     await hass.async_block_till_done()
     assert hass.states.get("switch.volvo_request_log_clear").state == "on"
     assert hass.states.get("switch.volvo_request_restart").state == "on"
@@ -75,11 +75,11 @@ async def test_clear_log_and_restart_wait_for_the_log(
         {ATTR_ENTITY_ID: "switch.volvo_request_log_upload"},
         blocking=True,
     )
-    assert await answer(hass_client_no_auth, trip()[1:2]) == (200, "CR")
+    assert await answer(hass_client_no_auth, trip()[1:2]) == (202, "CR")
     await hass.async_block_till_done()
     assert hass.states.get("switch.volvo_request_log_clear").state == "off"
     assert hass.states.get("switch.volvo_request_restart").state == "off"
-    assert await answer(hass_client_no_auth, trip()[2:3]) == (200, "")
+    assert await answer(hass_client_no_auth, trip()[2:3]) == (202, "")
 
 
 async def test_a_request_can_be_withdrawn(
@@ -89,7 +89,7 @@ async def test_a_request_can_be_withdrawn(
     await switch(hass, "turn_on")  # already waiting: nothing changes
     await switch(hass, "turn_off")
     assert hass.states.get(KEEP_AWAKE).state == "off"
-    assert await answer(hass_client_no_auth, trip()) == (200, "")
+    assert await answer(hass_client_no_auth, trip()) == (202, "")
 
 
 async def test_a_request_waits_through_a_restart(
@@ -101,7 +101,7 @@ async def test_a_request_waits_through_a_restart(
     assert await hass.config_entries.async_setup(loaded.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(KEEP_AWAKE).state == "on"
-    assert await answer(hass_client_no_auth, trip()) == (200, "A")
+    assert await answer(hass_client_no_auth, trip()) == (202, "A")
 
 
 async def test_a_request_can_wait_for_a_dongle_long_overdue(
@@ -129,4 +129,4 @@ async def test_a_stored_request_this_version_lacks_is_dropped(
     }
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done()
-    assert await answer(hass_client_no_auth, trip()) == (200, "A")
+    assert await answer(hass_client_no_auth, trip()) == (202, "A")

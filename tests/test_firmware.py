@@ -101,7 +101,7 @@ async def report(client, image_id: str = RUNNING, **extra: Any) -> str:
     reports its image's ID as its first 8 hex digits (ESP-IDF's default)."""
     record = {"kind": "heartbeat", "time": next(_times), "image": image_id[:8], **extra}
     response = await post(client, batch([record]))
-    assert response.status == 200
+    assert response.status == 202
     return await response.text()
 
 
@@ -199,7 +199,7 @@ async def test_no_entity_until_the_dongle_reports_its_image(
     """Dongles without the firmware package get no update entity."""
     client = await hass_client_no_auth()
     response = await post(client, batch([{"kind": "heartbeat", "time": T - 60}]))
-    assert response.status == 200
+    assert response.status == 202
     await hass.async_block_till_done()
     assert hass.states.get(ENTITY) is None
     await report(client)

@@ -7,6 +7,7 @@ import base64
 import binascii
 import logging
 import secrets
+from http import HTTPStatus
 
 from aiohttp import web
 from homeassistant.components import webhook
@@ -45,11 +46,11 @@ PLATFORMS = [
 type CompactGpsConfigEntry = ConfigEntry[CompactGpsDevice]
 
 
-def _answer(device: CompactGpsDevice, status: int = 200) -> web.Response:
+def _answer(device: CompactGpsDevice, status: int) -> web.Response:
     # The answer costs the dongle data: empty unless a request waits (a
     # letter each).
-    if status == 200 and (answer := device.async_answer()):
-        return web.Response(status=200, text=answer)
+    if HTTPStatus(status).is_success and (answer := device.async_answer()):
+        return web.Response(status=status, text=answer)
     return web.Response(status=status)
 
 
@@ -119,7 +120,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CompactGpsConfigEntry) -
             return _answer(device, status)
         sequence, records = decoded
         device.async_apply(sequence, records, len(body))
-        return _answer(device)
+        # Not 200: Home Assistant itself answers that for a webhook nobody has
+        # registered, as this one is until the integration has loaded
+        return _answer(device, HTTPStatus.ACCEPTED)
 
     webhook.async_register(
         hass,

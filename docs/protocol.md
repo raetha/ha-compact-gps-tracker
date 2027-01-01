@@ -16,13 +16,14 @@ A tracker records positions and events as they happen, keeps them until delivere
 - **URL:** the webhook URL Home Assistant shows when the device is added: through Home Assistant Link (`https://hooks.nabu.casa/...`) or Home Assistant's own external HTTPS address (`https://<host>/api/webhook/<id>`). The webhook ID is the device's only key: keep it secret, out of logs.
 - **Request:** `POST` with the batch as standard base64 text (with padding), `Content-Type: text/plain`. Base64 because Home Assistant Link relays a body as a UTF-8 string, which raw binary doesn't survive. At most 64 KB of base64 per request.
 - **Answer:**
-  - `200` with an empty body, or a body of request letters (below): the whole batch was taken.
+  - `202` with an empty body, or a body of request letters (below): the whole batch was taken.
+  - `200` to a batch: nothing took it. Home Assistant says this itself for a webhook it doesn't know, which this one is while Home Assistant starts, until the integration has loaded. Keep the records and send them again later. (Before 0.3.0 the integration answered `200` to a batch it took. To work with those versions too, take a `200` as an acknowledgement until the first `202`, as the ESPHome dongles do. Remember that per address, Home Assistant Link's and the local one.)
   - `400`: the body isn't a batch this version can read (it's logged in Home Assistant). Sending it again won't help.
   - `413`: over 64 KB.
-  - A wrong webhook ID gets an empty `200` too: Home Assistant doesn't reveal which webhooks exist. If the device never shows anything new, check the URL.
+  - A wrong webhook ID gets the same empty `200`: Home Assistant doesn't reveal which webhooks exist. If a device keeps getting it, check the URL.
   - Anything else, or no answer: keep the records and send them again later.
 - **Repeats are safe:** a record no newer than the newest one already taken is dropped as a repeat (a trip's start or stop arriving late is the exception: it still counts). So when an answer is lost, send the same records again.
-- **A record dated more than a day ahead** of Home Assistant's clock is skipped, with a line in Home Assistant's log, and the answer is still `200`: taken, it would make everything after it look like a repeat. Send no records until the device knows the time.
+- **A record dated more than a day ahead** of Home Assistant's clock is skipped, with a line in Home Assistant's log, and the answer is still `202`: taken, it would make everything after it look like a repeat. Send no records until the device knows the time.
 
 ## A batch
 
