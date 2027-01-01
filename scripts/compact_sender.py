@@ -116,8 +116,10 @@ def encode(records: list[Record], sequence: int) -> bytes:
 
 def post(url: str, batch: bytes, timeout: float = 30) -> str:
     """Post a batch; returns the answer's text: "" or a letter per request the
-    integration has waiting (docs/protocol.md). Raises on anything but 200:
-    keep the records and send them again later (repeats are dropped)."""
+    integration has waiting (docs/protocol.md). Raises on anything but 202,
+    200 included (Home Assistant's answer for a webhook it doesn't know, or
+    hasn't loaded yet): keep the records and send them again later (repeats
+    are dropped)."""
     request = urllib.request.Request(
         url,
         data=base64.b64encode(batch),
@@ -125,6 +127,8 @@ def post(url: str, batch: bytes, timeout: float = 30) -> str:
         method="POST",
     )
     with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        if response.status != 202:
+            raise OSError(f"not taken: HTTP {response.status}")
         answer: bytes = response.read()
         return answer.decode("ascii", "replace")
 

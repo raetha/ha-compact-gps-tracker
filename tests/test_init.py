@@ -74,7 +74,7 @@ async def test_a_batch_updates_every_entity(
 ) -> None:
     assert loaded.state is ConfigEntryState.LOADED
     assert hass.states.get("device_tracker.volvo").state == "unknown"
-    assert await post(hass_client_no_auth, batch(trip())) == 200
+    assert await post(hass_client_no_auth, batch(trip())) == 202
     await hass.async_block_till_done()
 
     tracker = hass.states.get("device_tracker.volvo")
@@ -113,7 +113,7 @@ async def test_a_stop_and_a_late_batch(
         },
         {"kind": "heartbeat", "time": T + 1300, "battery": 12.5},
     ]
-    assert await post(hass_client_no_auth, batch(stop)) == 200
+    assert await post(hass_client_no_auth, batch(stop)) == 202
     await hass.async_block_till_done()
     assert hass.states.get("binary_sensor.volvo_moving").state == "off"
     assert hass.states.get("event.volvo_trip").attributes["event_type"] == (
@@ -132,7 +132,7 @@ async def test_a_batch_sent_again_is_taken_once(
     await hass.async_block_till_done()
     count = len(events)
     # The dongle missed the answer and sends the same records again.
-    assert await post(hass_client_no_auth, batch(trip(), sequence=8)) == 200
+    assert await post(hass_client_no_auth, batch(trip(), sequence=8)) == 202
     await hass.async_block_till_done()
     assert len(events) == count
     assert loaded.runtime_data.repeats == 2
@@ -214,6 +214,19 @@ async def test_unload_stops_the_webhook(
         await post(hass_client_no_auth, batch(trip())) == 200
     )  # webhook: unknown ids answer 200
     assert hass.states.get("device_tracker.volvo").state == "unavailable"
+
+
+async def test_a_batch_before_loading_isnt_acknowledged(
+    hass: HomeAssistant, loaded: MockConfigEntry, hass_client_no_auth
+) -> None:
+    """While Home Assistant starts, its own 200 answers the webhook: the dongle
+    keeps the batch, and it's taken, with a 202, once the integration is there."""
+    assert await hass.config_entries.async_unload(loaded.entry_id)
+    assert await post(hass_client_no_auth, batch(trip())) == 200
+    assert await hass.config_entries.async_setup(loaded.entry_id)
+    assert loaded.runtime_data.records == 0
+    assert await post(hass_client_no_auth, batch(trip())) == 202
+    assert loaded.runtime_data.records == 2
 
 
 async def test_remove_deletes_the_cloud_webhook_and_storage(
@@ -500,11 +513,11 @@ async def test_records_from_the_future_are_skipped(
         {"kind": "fix", "time": T + 3 * 86400, "lat": 1.0, "lon": 1.0},
         {"kind": "fix", "time": T + 2**34, "lat": 1.0, "lon": 1.0},
     ]
-    assert await post(hass_client_no_auth, batch(ahead)) == 200
+    assert await post(hass_client_no_auth, batch(ahead)) == 202
     assert "sent 2 records dated more than a day ahead" in caplog.text
     device = loaded.runtime_data
     assert device.last_time == T and device.position is None
-    assert await post(hass_client_no_auth, batch(trip()[1:], sequence=2)) == 200
+    assert await post(hass_client_no_auth, batch(trip()[1:], sequence=2)) == 202
     assert device.last_time == T + 10 and device.position is not None
 
 

@@ -131,7 +131,9 @@ def test_the_sender_refuses_what_the_format_cant_carry() -> None:
 
 def test_post_and_main(capsys: pytest.CaptureFixture[str]) -> None:
     response = MagicMock()
-    response.__enter__.return_value.read.return_value = b"L"
+    answer = response.__enter__.return_value
+    answer.status = 202
+    answer.read.return_value = b"L"
     with patch.object(
         sender.urllib.request, "urlopen", return_value=response
     ) as urlopen:
@@ -146,3 +148,14 @@ def test_post_and_main(capsys: pytest.CaptureFixture[str]) -> None:
     )
     assert "requests waiting: L" in capsys.readouterr().out
     assert sender.main(["x"]) == 2
+
+
+def test_the_sender_keeps_what_wasnt_taken() -> None:
+    """200 is Home Assistant's own answer, for a webhook it doesn't know."""
+    response = MagicMock()
+    response.__enter__.return_value.status = 200
+    with (
+        patch.object(sender.urllib.request, "urlopen", return_value=response),
+        pytest.raises(OSError, match="HTTP 200"),
+    ):
+        sender.post("https://example.invalid/hook", b"")

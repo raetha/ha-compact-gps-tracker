@@ -86,7 +86,7 @@ async def test_an_upload_lands_and_is_linked(
     client = await hass_client_no_auth()
     # Asked for: every answer carries L until the log is here.
     await request_upload(hass)
-    assert await post(client, base64.b64encode(batch(trip()))) == (200, "L")
+    assert await post(client, base64.b64encode(batch(trip()))) == (202, "L")
     with patch(
         "homeassistant.components.persistent_notification.async_create"
     ) as notify:
@@ -271,7 +271,7 @@ async def test_through_home_assistant_cloud(
     # The cloud hands the body over as a MockRequest, whose `content` is a
     # new reader each time it's read.
     from homeassistant.components import webhook
-    from homeassistant.util.aiohttp import MockRequest
+    from homeassistant.util.aiohttp import MockRequest, serialize_response
 
     request = MockRequest(
         content=base64.b64encode(batch(trip())),
@@ -279,7 +279,8 @@ async def test_through_home_assistant_cloud(
         mock_source="cloud",
     )
     response = await webhook.async_handle_webhook(hass, WEBHOOK_ID, request)
-    assert response.status == 200
+    # As the cloud hands it back: 202 tells the dongle it was the integration
+    assert serialize_response(response)["status"] == 202
     assert loaded.runtime_data.batches == 1
 
 
