@@ -12,6 +12,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Reports sent while Home Assistant was starting, before the integration had loaded, were lost: Home Assistant answered as if they had been taken. With ESPHome for Freematics 0.2.0 or later, the dongle now keeps them and sends them again. Nothing to set up, and no extra cellular data.
 
+### Internal
+
+- After a release, `dev` is reset only if nobody pushed to it in the meantime.
+
 ## [0.2.1] - 2026-12-31
 
 ### Fixed
